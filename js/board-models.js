@@ -28,6 +28,7 @@ const COIN_PILE = (() => {
 
 const PAWN_PROFILE = [[0, 0], [.045, 0], [.052, .008], [.050, .019], [.035, .035], [.021, .061],
   [.018, .085], [.025, .095], [.031, .109], [.029, .124], [.019, .136], [0, .141]];
+const PAWN_SIZE = 1.16;
 
 function pawnProfile(t) {
   const x = t * (PAWN_PROFILE.length - 1);
@@ -47,6 +48,6 @@ function pawnMeshPoint(u, v) {
   const [r1, z1] = pawnProfile(Math.min(1, v + .001));
   const cos = Math.cos(u * 2 * Math.PI), sin = Math.sin(u * 2 * Math.PI);
   const dr = r1 - r0, dz = z1 - z0, length = Math.hypot(dr, dz) || 1;
-  return [.56 * radius * cos, .56 * radius * sin, .66 * z,
+  return [.56 * radius * cos * PAWN_SIZE, .56 * radius * sin * PAWN_SIZE, .66 * z * PAWN_SIZE,
     dz / length * cos, dz / length * sin, -dr / length, u, v];
 }

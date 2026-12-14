@@ -13,7 +13,7 @@
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--progress:0%">
         <span aria-hidden="true">0%</span>
       </div>
-      <span id="sceneMessage" role="status">Загружаем игровую графику…</span>
+      <span id="sceneMessage" role="status" hidden></span>
       <a href="./index.html" hidden>Попробовать снова</a>
     </div>
     <script>
@@ -21,7 +21,9 @@
         if (!event.message || document.body.classList.contains('sceneReady')) return;
         const status = document.getElementById('sceneStatus');
         document.getElementById('sceneProgress').hidden = true;
-        document.getElementById('sceneMessage').textContent = 'Не удалось запустить игру.';
+        const message = document.getElementById('sceneMessage');
+        message.textContent = 'Не удалось запустить игру.';
+        message.hidden = false;
         status.querySelector('a').hidden = false;
       });
     </script>
@@ -45,7 +47,7 @@
     <div id="greenHouseRow"></div>
     <div id="peopleDeck" role="button" tabindex="0" aria-label="Колода жильцов"><div class="stack"></div></div>
     <div id="peopleRow"></div>
-    <section id="houseInspect" aria-label="Карты игрока" hidden>
+    <section id="houseInspect" role="dialog" aria-modal="true" aria-label="Карты игрока" hidden>
       <header class="cards-header">
         <div class="cards-tabs" role="group" aria-label="Разделы карт">
           <button type="button" data-cards-tab="housesView" aria-controls="housesView" aria-pressed="true">Дома</button>
@@ -69,6 +71,10 @@
       <div class="cards-view" id="residentsView" hidden>
         <p id="noResidents">Пока нет жильцов в руке</p>
         <div id="previewHand" aria-label="Жильцы в руке"></div>
+        <div id="residentNav" class="cards-pagination" aria-label="Страницы жильцов" hidden>
+          <button type="button" aria-label="Предыдущая страница жильцов">‹</button><span></span>
+          <button type="button" aria-label="Следующая страница жильцов">›</button>
+        </div>
       </div>
       <div class="cards-view discard-links" id="discardView" hidden>
         <button id="openHouseDiscard" type="button">Сброшенные дома</button>

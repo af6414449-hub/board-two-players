@@ -101,6 +101,7 @@ const nav = document.getElementById('houseNav');
 const close = document.getElementById('closeCards');
 const tabs = [...inspect.querySelectorAll('[data-cards-tab]')];
 const [prev, next] = nav.querySelectorAll('button');
+const HOUSE_THUMBNAILS = 4;
 
 function activeRow() {
   return document.getElementById(activePlayer ? 'greenHouseRow' : 'houseRow');
@@ -116,8 +117,10 @@ function setCardsView(view) {
 }
 
 function setCardsOpen(open) {
+  const wasHidden = inspect.hidden;
   inspect.hidden = !open;
   cardsButton.setAttribute('aria-expanded', String(open));
+  if (open && wasHidden) inspect.querySelector('[data-cards-tab][aria-pressed="true"]').focus();
 }
 
 function closeCards() {
@@ -155,11 +158,7 @@ function showDetail(card) {
     }
     return slot;
   }));
-  [...allGrid.children].forEach((item, index) => {
-    const selected = houses[index] === house;
-    item.classList.toggle('chosen', selected);
-    item.setAttribute('aria-pressed', String(selected));
-  });
+  renderHouseThumbnails(houses, house);
   window.updateHouseNav();
   window.refreshHand?.();
   setCardsOpen(true);
@@ -181,13 +180,18 @@ function step(direction) {
 prev.onclick = () => step(-1);
 next.onclick = () => step(1);
 
-function openUnified(card) {
-  if (inspect.hidden || card) setCardsView('housesView');
-  allGrid.replaceChildren(...owned().map((house, index) => {
+function renderHouseThumbnails(houses, selected) {
+  const wasFocused = allGrid.contains(document.activeElement);
+  const selectedIndex = houses.indexOf(selected);
+  const start = Math.max(0, Math.floor(selectedIndex / HOUSE_THUMBNAILS) * HOUSE_THUMBNAILS);
+  allGrid.hidden = houses.length === 0;
+  allGrid.replaceChildren(...houses.slice(start, start + HOUSE_THUMBNAILS).map((house, index) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'unifiedCard';
-    item.setAttribute('aria-label', `Дом ${index + 1}`);
+    item.classList.toggle('chosen', house === selected);
+    item.setAttribute('aria-label', `Дом ${start + index + 1}`);
+    item.setAttribute('aria-pressed', String(house === selected));
     const image = new Image();
     image.alt = '';
     image.src = house.querySelector('img').src;
@@ -195,20 +199,32 @@ function openUnified(card) {
     item.onclick = () => showDetail(house);
     return item;
   }));
+  if (wasFocused) allGrid.children[selectedIndex - start]?.focus();
+}
+
+function openUnified(card) {
+  if (inspect.hidden || card) setCardsView('housesView');
   showDetail(card ?? window.currentHouse);
 }
 
 cardsButton.onclick = () => {
   if (busy || switching) return;
-  if (inspect.hidden) {
-    openUnified();
-    tabs[0].focus();
-  } else closeCards();
+  if (inspect.hidden) openUnified();
+  else closeCards();
 };
 close.onclick = closeCards;
 for (const tab of tabs) tab.onclick = () => setCardsView(tab.dataset.cardsTab);
 inspect.addEventListener('keydown', event => {
-  if (event.key === 'Escape') closeCards();
+  if (event.key === 'Escape') {
+    closeCards();
+  } else if (event.key === 'Tab') {
+    const buttons = [...inspect.querySelectorAll('button:not(:disabled)')].filter(item => item.getClientRects().length);
+    const first = buttons[0], last = buttons.at(-1);
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  }
 });
 
 startBoardScene(c, { H, pipMap }, () => ({

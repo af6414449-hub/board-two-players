@@ -28,6 +28,7 @@ pass.onclick = async () => {
   discardHand = null;
 
   activePlayer = 1 - activePlayer;
+  residentPage = 0;
   const next = players[activePlayer];
   ({ cell, atGame, branch, positionOverride, money } = next);
   lift = 0;

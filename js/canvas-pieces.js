@@ -25,7 +25,7 @@ function drawTexturedCoins(ctx, projection, images) {
   }
 }
 
-const PAWN_SPRITE = { size: 112, center: 56, baseline: 90, pixelsPerUnit: 800 };
+const PAWN_SPRITE = { size: 124, center: 62, baseline: 88, pixelsPerUnit: 800 };
 const PAWN_SLICES = 40;
 const PAWN_RINGS = 48;
 let pawnSpriteMesh;

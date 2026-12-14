@@ -3,6 +3,10 @@ const hand = document.createElement('div');
 hand.id = 'playerHand';
 document.body.append(hand);
 const ph = document.getElementById('previewHand');
+const residentNav = document.getElementById('residentNav');
+const [previousResidents, nextResidents] = residentNav.querySelectorAll('button');
+const RESIDENTS_PER_PAGE = 6;
+let residentPage = 0;
 window.selectedHand = null;
 window.handFull=()=>hand.children.length>=30;
 let handVertical = false;
@@ -33,15 +37,22 @@ function handLayout() {
     card.classList.toggle('selected', card === window.selectedHand);
   });
 }
-window.refreshHand = () => {
-  handLayout();
+function renderResidentPreview() {
   const readyResidents = [...hand.children].filter(card => card.dataset.kind === 'resident' && card.dataset.ready === '1');
+  const pages = Math.ceil(readyResidents.length / RESIDENTS_PER_PAGE);
+  residentPage = Math.max(0, Math.min(residentPage, pages - 1));
+  const offset = residentPage * RESIDENTS_PER_PAGE;
+  residentNav.hidden = pages <= 1;
+  residentNav.querySelector('span').textContent = (residentPage + 1) + '/' + pages;
+  previousResidents.disabled = residentPage === 0;
+  nextResidents.disabled = residentPage + 1 >= pages;
   document.getElementById('noResidents').hidden = readyResidents.length > 0;
-  ph.replaceChildren(...readyResidents.map((card, index) => {
+  ph.hidden = !readyResidents.length;
+  ph.replaceChildren(...readyResidents.slice(offset, offset + RESIDENTS_PER_PAGE).map((card, index) => {
     const preview = document.createElement('button');
     preview.type = 'button';
     preview.className = 'previewResidentCard';
-    preview.setAttribute('aria-label', `Жилец ${index + 1}`);
+    preview.setAttribute('aria-label', `Жилец ${offset + index + 1}`);
     preview.setAttribute('aria-pressed', String(window.selectedHand === card));
     const image = new Image();
     image.alt = '';
@@ -54,6 +65,19 @@ window.refreshHand = () => {
     };
     return preview;
   }));
+}
+
+for (const [control, direction] of [[previousResidents, -1], [nextResidents, 1]]) {
+  control.onclick = () => {
+    residentPage += direction;
+    renderResidentPreview();
+    if (control.disabled) (direction < 0 ? nextResidents : previousResidents).focus();
+  };
+}
+
+window.refreshHand = () => {
+  handLayout();
+  renderResidentPreview();
 };
 function placeHouse(c){if(c.dataset.ready!=='1')return;let row=activeRow();c.style.transform='';c.classList.remove('selected');row.append(c);c.style.left='';c.style.top='';let a=[...row.children];a.forEach((el,i)=>{let r=Math.floor(i/10),n=Math.min(10,a.length-r*10);el.style.left=((640-74-(n-1)*62)/2+i%10*62)+'px';el.style.top=(18+r*116)+'px';el.style.zIndex=i+1});if(window.selectedHand===c)window.selectedHand=null;window.refreshHand()}
 window.addHand = card => {

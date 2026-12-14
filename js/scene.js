@@ -118,13 +118,13 @@ async function startBoardScene(canvas, dice, readFrame) {
     console.error(error);
     progress.hidden = true;
     message.textContent = text;
+    message.hidden = false;
     status.querySelector('a').hidden = false;
   }
 
   try {
     const paths = JSON.parse(document.getElementById('gameImages').textContent);
     images = await preloadGameImages(paths, (loaded, total) => setProgress(Math.floor(98 * loaded / total)));
-    message.textContent = 'Готовим игровое поле…';
   } catch (error) {
     showError('Не удалось загрузить игровую графику.', error);
     return;
@@ -264,7 +264,7 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     pawns.forEach(({ x, y, height, color }, player) => {
       const base = projection.point(x, y);
       const raised = projection.point(x, y, height + .003);
-      const radius = base.scale * .027;
+      const radius = base.scale * .027 * PAWN_SIZE;
       circle(base.x + radius * .15, base.y + radius * .2, radius, player === activePlayer ? '#0006' : '#0003');
       drawPawn(ctx, raised, color, projection.tilt);
     });

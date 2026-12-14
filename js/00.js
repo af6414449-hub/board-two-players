@@ -63,6 +63,8 @@ button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!i
 const cameraPointers = new Map();
 let cameraGesture = null;
 let lastCameraTap = 0;
+let previousMouseX = null;
+let mousePress = null;
 
 function canControlCamera() {
   return document.body.classList.contains('sceneReady') && inspect.hidden && discardUI.hidden && !switching;
@@ -73,7 +75,7 @@ function clampZoom(value) {
 }
 
 function pointerPosition(event) {
-  return { x: event.clientX, y: event.clientY, type: event.pointerType };
+  return { x: event.clientX, y: event.clientY };
 }
 
 function pinchDistance() {
@@ -82,11 +84,29 @@ function pinchDistance() {
 }
 
 function startCameraDrag(point, axis) {
-  cameraGesture = { ...point, angle, zoom, height: cameraPosition.y, axis };
+  cameraGesture = { ...point, angle, zoom, axis };
 }
 
+function resetCameraMouse() {
+  previousMouseX = null;
+  mousePress = null;
+}
+
+c.onpointerenter = event => {
+  if (event.pointerType === 'mouse') previousMouseX = event.clientX;
+};
+c.onpointerleave = event => {
+  if (event.pointerType === 'mouse') resetCameraMouse();
+};
+
 c.onpointerdown = event => {
-  if (!canControlCamera() || cameraPointers.size >= 2) return;
+  if (!canControlCamera()) return;
+  if (event.pointerType === 'mouse') {
+    previousMouseX = event.clientX;
+    if (event.button === 0) mousePress = pointerPosition(event);
+    return;
+  }
+  if (cameraPointers.size >= 2) return;
   c.setPointerCapture(event.pointerId);
   const point = pointerPosition(event);
   cameraPointers.set(event.pointerId, point);
@@ -96,6 +116,14 @@ c.onpointerdown = event => {
 };
 
 c.onpointermove = event => {
+  if (event.pointerType === 'mouse') {
+    if (mousePress && Math.hypot(event.clientX - mousePress.x, event.clientY - mousePress.y) > 8) mousePress = null;
+    if (previousMouseX !== null && event.buttons === 0 && canControlCamera()) {
+      angle -= (event.clientX - previousMouseX) * .0062;
+    }
+    previousMouseX = event.clientX;
+    return;
+  }
   if (!cameraPointers.has(event.pointerId) || !cameraGesture || !canControlCamera()) return;
   const point = pointerPosition(event);
   cameraPointers.set(event.pointerId, point);
@@ -109,43 +137,55 @@ c.onpointermove = event => {
   if (gesture.axis === 'x') {
     angle = gesture.angle - dx * .0062;
   } else if (gesture.axis === 'y') {
-    if (gesture.type === 'touch') {
-      clampZoom(gesture.zoom * Math.exp(-dy * .006));
-    } else {
-      const span = Math.max(1, Math.min(c.clientWidth, c.clientHeight));
-      cameraPosition.y = Math.max(-.75, Math.min(1.5, gesture.height - dy * 3 / (span * zoom)));
-    }
+    clampZoom(gesture.zoom * Math.exp(-dy * .006));
   }
 };
 
-function endCameraPointer(event, allowTap) {
-  if (!cameraPointers.has(event.pointerId)) return;
-  const tapped = allowTap && cameraGesture && !cameraGesture.axis && !cameraGesture.pinch && cameraPointers.size === 1;
-  cameraPointers.delete(event.pointerId);
-  if (tapped && !result.hidden) {
+function cameraTap() {
+  if (!result.hidden) {
     result.hidden = true;
     button.disabled = busy;
     lastCameraTap = 0;
-  } else if (tapped) {
+  } else {
     const now = performance.now();
     if (lastCameraTap && now - lastCameraTap < 350) {
       clampZoom(zoom > MIN_BOARD_ZOOM ? MIN_BOARD_ZOOM : MAX_BOARD_ZOOM);
       lastCameraTap = 0;
     } else lastCameraTap = now;
   }
+}
+
+function endCameraPointer(event, allowTap) {
+  if (!cameraPointers.has(event.pointerId)) return;
+  const tapped = allowTap && cameraGesture && !cameraGesture.axis && !cameraGesture.pinch && cameraPointers.size === 1;
+  cameraPointers.delete(event.pointerId);
+  if (tapped) cameraTap();
   cameraGesture = null;
   if (cameraPointers.size === 1) startCameraDrag(cameraPointers.values().next().value, 'y');
 }
 
-c.onpointerup = event => endCameraPointer(event, true);
-c.onpointercancel = event => endCameraPointer(event, false);
+c.onpointerup = event => {
+  if (event.pointerType === 'mouse') {
+    previousMouseX = event.clientX;
+    if (event.button === 0) {
+      if (mousePress && canControlCamera()) cameraTap();
+      mousePress = null;
+    }
+    return;
+  }
+  endCameraPointer(event, true);
+};
+c.onpointercancel = event => {
+  if (event.pointerType === 'mouse') resetCameraMouse();
+  else endCameraPointer(event, false);
+};
 c.onwheel = event => {
   if (!canControlCamera()) return;
   event.preventDefault();
   clampZoom(zoom * Math.exp(-event.deltaY * .002));
 };
 
-const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
 const heldCameraKeys = new Set();
 let cameraMoveFrame = null;
 let lastCameraFrame = 0;
@@ -153,11 +193,14 @@ let lastCameraFrame = 0;
 function moveCamera(seconds) {
   const right = Number(heldCameraKeys.has('KeyD')) - Number(heldCameraKeys.has('KeyA'));
   const forward = Number(heldCameraKeys.has('KeyW')) - Number(heldCameraKeys.has('KeyS'));
-  const distance = 1.2 / zoom * seconds / (Math.hypot(right, forward) || 1);
+  const up = Number(heldCameraKeys.has('Space')) - Number(heldCameraKeys.has('ShiftLeft') || heldCameraKeys.has('ShiftRight'));
+  const movement = 1.2 / zoom * seconds;
+  const distance = movement / (Math.hypot(right, forward) || 1);
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const dx = (right * cos + forward * sin) * distance;
   const dz = (-right * sin + forward * cos) * distance;
   cameraPosition.x = Math.max(-1.5, Math.min(1.5, cameraPosition.x + dx));
+  cameraPosition.y = Math.max(-.75, Math.min(1.5, cameraPosition.y + up * movement));
   cameraPosition.z = Math.max(-1.5, Math.min(1.5, cameraPosition.z + dz));
 }
 
@@ -175,16 +218,21 @@ function cameraKeyFrame(timestamp) {
 document.addEventListener('keydown', event => {
   if (!movementKeys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
       event.target.closest?.('input, textarea, select, [contenteditable]') || !canControlCamera()) return;
+  if (event.code === 'Space' && previousMouseX === null && event.target.closest?.('button, a[href], [role="button"]')) return;
   event.preventDefault();
+  const startingMovement = heldCameraKeys.size === 0;
   heldCameraKeys.add(event.code);
-  if (cameraMoveFrame === null) {
+  if (startingMovement) {
     moveCamera(1 / 60);
     lastCameraFrame = performance.now();
-    cameraMoveFrame = requestAnimationFrame(cameraKeyFrame);
   }
+  if (cameraMoveFrame === null) cameraMoveFrame = requestAnimationFrame(cameraKeyFrame);
 });
 document.addEventListener('keyup', event => heldCameraKeys.delete(event.code));
-window.addEventListener('blur', () => heldCameraKeys.clear());
+window.addEventListener('blur', () => {
+  heldCameraKeys.clear();
+  resetCameraMouse();
+});
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
 const deckEl=document.getElementById('houseDeck'), rowEl=document.getElementById('houseRow'), inspectEl=document.getElementById('houseInspect');

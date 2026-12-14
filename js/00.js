@@ -2,8 +2,6 @@
 "use strict";
 
 const c = document.getElementById('c');
-const cameraPosition = { ...CAMERA_ORIGIN };
-let cameraTilt = null;
 const H = .052;
 const pipMap = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
@@ -28,7 +26,7 @@ const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
 let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
-  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle, cameraPosition, cameraTilt);
+  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle);
   const position = projection.point(x, y, z);
   return [position.x, position.y];
 }
@@ -61,230 +59,7 @@ function needsExtraRoll(b,e){return b===0||b===1||b===2&&e>=2&&e<=5||b===3&&e!==
 function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' · сумма: '+(n*[5,3,2,2,3,5][e-1])+' монет';if(b===1)return (e<=3?'Сила: ':'Количество домов: ')+n;if(b===2){if(e===3)return 'Сумма: '+n*30+' монет';if(e===4)return 'Количество домов: '+n+' · налог: '+n*10+' монет';return 'Количество домов: '+n;}if(b===3){if(e===4||e===6)return 'Сумма: '+n*10+' монет';return 'Количество: '+n;}return '';}
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
-const cameraPointers = new Map();
-const cameraLockButton = document.getElementById('cameraLock');
-const MIN_MOUSE_TILT = 12 * Math.PI / 180;
-const MAX_MOUSE_TILT = 55 * Math.PI / 180;
-let cameraGesture = null;
-let lastCameraTap = 0;
-let mouseOverBoard = false;
-let mousePress = null;
-
-function canControlCamera() {
-  return document.body.classList.contains('sceneReady') && inspect.hidden && discardUI.hidden && !switching;
-}
-
-function clampZoom(value) {
-  zoom = Math.max(MIN_BOARD_ZOOM, Math.min(MAX_BOARD_ZOOM, value));
-}
-
-function pointerPosition(event) {
-  return { x: event.clientX, y: event.clientY };
-}
-
-function pinchDistance() {
-  const [a, b] = cameraPointers.values();
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function startCameraDrag(point, axis) {
-  cameraGesture = { ...point, angle, zoom, axis };
-}
-
-function resetCameraMouse() {
-  mouseOverBoard = false;
-  mousePress = null;
-}
-
-function cameraHasPointer() {
-  return document.pointerLockElement === c;
-}
-
-function releaseCameraPointer() {
-  if (cameraHasPointer()) document.exitPointerLock();
-}
-
-function showCameraLockError() {
-  cameraLockButton.textContent = 'Повторить захват мыши';
-  cameraLockButton.title = 'Браузер не включил захват мыши';
-}
-
-cameraLockButton.hidden = typeof c.requestPointerLock !== 'function';
-cameraLockButton.onclick = async () => {
-  if (cameraHasPointer()) {
-    releaseCameraPointer();
-  } else if (canControlCamera()) {
-    try {
-      await c.requestPointerLock();
-    } catch {
-      showCameraLockError();
-    }
-  }
-};
-document.addEventListener('pointerlockchange', () => {
-  resetCameraMouse();
-  cameraLockButton.textContent = cameraHasPointer() ? 'Esc — вернуть курсор' : 'Управлять камерой';
-  cameraLockButton.removeAttribute('title');
-});
-document.addEventListener('pointerlockerror', showCameraLockError);
-
-c.addEventListener('mousemove', event => {
-  if (event.sourceCapabilities?.firesTouchEvents) return;
-  const locked = cameraHasPointer();
-  const wasOverBoard = mouseOverBoard;
-  mouseOverBoard = true;
-  const { movementX = 0, movementY = 0 } = event;
-  if (event.buttons !== 0) {
-    if (locked && (movementX || movementY)) mousePress = null;
-    return;
-  }
-  if ((!locked && !wasOverBoard) || !canControlCamera()) return;
-
-  angle += movementX * .0062;
-  if (movementY) {
-    const tilt = cameraTilt ?? boardCamera(c.clientWidth, c.clientHeight, zoom).tilt;
-    cameraTilt = Math.max(MIN_MOUSE_TILT, Math.min(MAX_MOUSE_TILT, tilt + movementY * .0025));
-  }
-});
-
-c.onpointerleave = event => {
-  if (event.pointerType === 'mouse') resetCameraMouse();
-};
-
-c.onpointerdown = event => {
-  if (!canControlCamera()) return;
-  if (event.pointerType === 'mouse') {
-    if (event.button === 0) mousePress = pointerPosition(event);
-    return;
-  }
-  if (cameraPointers.size >= 2) return;
-  c.setPointerCapture(event.pointerId);
-  const point = pointerPosition(event);
-  cameraPointers.set(event.pointerId, point);
-  if (cameraPointers.size === 2) {
-    cameraGesture = { pinch: true, distance: Math.max(1, pinchDistance()), zoom };
-  } else startCameraDrag(point);
-};
-
-c.onpointermove = event => {
-  if (event.pointerType === 'mouse') {
-    if (mousePress && Math.hypot(event.clientX - mousePress.x, event.clientY - mousePress.y) > 8) mousePress = null;
-    return;
-  }
-  if (!cameraPointers.has(event.pointerId) || !cameraGesture || !canControlCamera()) return;
-  const point = pointerPosition(event);
-  cameraPointers.set(event.pointerId, point);
-  const gesture = cameraGesture;
-  if (gesture.pinch) {
-    clampZoom(gesture.zoom * pinchDistance() / gesture.distance);
-    return;
-  }
-  const dx = point.x - gesture.x, dy = point.y - gesture.y;
-  if (!gesture.axis && Math.hypot(dx, dy) > 8) gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-  if (gesture.axis === 'x') {
-    angle = gesture.angle - dx * .0062;
-  } else if (gesture.axis === 'y') {
-    clampZoom(gesture.zoom * Math.exp(-dy * .006));
-  }
-};
-
-function cameraTap() {
-  if (!result.hidden) {
-    result.hidden = true;
-    button.disabled = busy;
-    lastCameraTap = 0;
-  } else {
-    const now = performance.now();
-    if (lastCameraTap && now - lastCameraTap < 350) {
-      clampZoom(zoom > MIN_BOARD_ZOOM ? MIN_BOARD_ZOOM : MAX_BOARD_ZOOM);
-      lastCameraTap = 0;
-    } else lastCameraTap = now;
-  }
-}
-
-function endCameraPointer(event, allowTap) {
-  if (!cameraPointers.has(event.pointerId)) return;
-  const tapped = allowTap && cameraGesture && !cameraGesture.axis && !cameraGesture.pinch && cameraPointers.size === 1;
-  cameraPointers.delete(event.pointerId);
-  if (tapped) cameraTap();
-  cameraGesture = null;
-  if (cameraPointers.size === 1) startCameraDrag(cameraPointers.values().next().value, 'y');
-}
-
-c.onpointerup = event => {
-  if (event.pointerType === 'mouse') {
-    if (event.button === 0) {
-      if (mousePress && canControlCamera()) cameraTap();
-      mousePress = null;
-    }
-    return;
-  }
-  endCameraPointer(event, true);
-};
-c.onpointercancel = event => {
-  if (event.pointerType === 'mouse') resetCameraMouse();
-  else endCameraPointer(event, false);
-};
-c.onwheel = event => {
-  if (!canControlCamera()) return;
-  event.preventDefault();
-  clampZoom(zoom * Math.exp(-event.deltaY * .002));
-};
-
-const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
-const heldCameraKeys = new Set();
-let cameraMoveFrame = null;
-let lastCameraFrame = 0;
-
-function moveCamera(seconds) {
-  const right = Number(heldCameraKeys.has('KeyD')) - Number(heldCameraKeys.has('KeyA'));
-  const forward = Number(heldCameraKeys.has('KeyW')) - Number(heldCameraKeys.has('KeyS'));
-  const up = Number(heldCameraKeys.has('Space')) - Number(heldCameraKeys.has('ShiftLeft') || heldCameraKeys.has('ShiftRight'));
-  const movement = 1.2 / zoom * seconds;
-  const distance = movement / (Math.hypot(right, forward) || 1);
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-  const dx = (right * cos + forward * sin) * distance;
-  const dz = (-right * sin + forward * cos) * distance;
-  cameraPosition.x = Math.max(-1.5, Math.min(1.5, cameraPosition.x + dx));
-  cameraPosition.y = Math.max(-.75, Math.min(1.5, cameraPosition.y + up * movement));
-  cameraPosition.z = Math.max(-1.5, Math.min(1.5, cameraPosition.z + dz));
-}
-
-function cameraKeyFrame(timestamp) {
-  if (!canControlCamera()) heldCameraKeys.clear();
-  if (!heldCameraKeys.size) {
-    cameraMoveFrame = null;
-    return;
-  }
-  moveCamera(Math.max(0, Math.min(.05, (timestamp - lastCameraFrame) / 1000)));
-  lastCameraFrame = timestamp;
-  cameraMoveFrame = requestAnimationFrame(cameraKeyFrame);
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && cameraHasPointer()) {
-    releaseCameraPointer();
-    return;
-  }
-  if (!movementKeys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
-      event.target.closest?.('input, textarea, select, [contenteditable]') || !canControlCamera()) return;
-  if (event.code === 'Space' && !mouseOverBoard && !cameraHasPointer() &&
-      event.target.closest?.('button, a[href], [role="button"]')) return;
-  event.preventDefault();
-  const startingMovement = heldCameraKeys.size === 0;
-  heldCameraKeys.add(event.code);
-  if (startingMovement) {
-    moveCamera(1 / 60);
-    lastCameraFrame = performance.now();
-  }
-  if (cameraMoveFrame === null) cameraMoveFrame = requestAnimationFrame(cameraKeyFrame);
-});
-document.addEventListener('keyup', event => heldCameraKeys.delete(event.code));
-window.addEventListener('blur', () => {
-  heldCameraKeys.clear();
-  releaseCameraPointer();
-  resetCameraMouse();
-});
+let pts=new Map(),g=null,last=0;function z(v){zoom=Math.max(MIN_BOARD_ZOOM,Math.min(MAX_BOARD_ZOOM,v))}function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g=pts.size===2?{pinch:true,d:dist(),z:zoom}:{x:e.clientX,y:e.clientY,a:angle,z:zoom}};c.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&g.pinch){z(g.z*dist()/g.d);return}if(!g||g.pinch)return;let dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?1:2;if(g.axis===1)angle=g.a-dx*.0062;else if(g.axis===2)z(g.z*Math.exp(-dy*.006))};function up(e){pts.delete(e.pointerId);if(g&&!g.axis&&!g.pinch){let t=performance.now();if(t-last<350){z(zoom>MIN_BOARD_ZOOM?MIN_BOARD_ZOOM:MAX_BOARD_ZOOM);last=0}else last=t}g=null;if(pts.size===1){let p=[...pts.values()][0];g={...p,a:angle,z:zoom,axis:2}}}c.onpointerup=e=>{let tap=g&&!g.axis&&!g.pinch&&pts.size===1;if(tap&&!result.hidden){result.hidden=true;button.disabled=busy;pts.delete(e.pointerId);g=null;last=0;return;}up(e)};c.onpointercancel=up;c.onwheel=e=>{e.preventDefault();z(zoom*Math.exp(-e.deltaY*.002))};
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
 const deckEl=document.getElementById('houseDeck'), rowEl=document.getElementById('houseRow'), inspectEl=document.getElementById('houseInspect');
@@ -343,7 +118,6 @@ function setCardsView(view) {
 
 function setCardsOpen(open) {
   const wasHidden = inspect.hidden;
-  if (open) releaseCameraPointer();
   inspect.hidden = !open;
   cardsButton.setAttribute('aria-expanded', String(open));
   if (open && wasHidden) inspect.querySelector('[data-cards-tab][aria-pressed="true"]').focus();
@@ -454,7 +228,7 @@ inspect.addEventListener('keydown', event => {
 });
 
 startBoardScene(c, { H, pipMap }, () => ({
-  angle, zoom, cameraPosition, cameraTilt, activePlayer, die,
+  angle, zoom, activePlayer, die,
   pawns: [...playerColors, [.95, .72, .035], [.035, .55, .88]].map((color, player) => {
     const [x, y] = pawnPosition(player);
     return { x, y, height: player === activePlayer ? lift : 0, color };

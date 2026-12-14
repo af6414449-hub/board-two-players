@@ -6,7 +6,6 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     attribute vec2 uv;
     uniform mat4 m;
     uniform vec2 viewport;
-    uniform vec3 cameraTranslation;
     uniform float zoom, tilt, perspective, offsetY;
     varying vec3 N, P;
     varying vec2 U;
@@ -15,7 +14,6 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
       N = mat3(m) * n;
       P = q;
       U = uv;
-      q -= cameraTranslation;
       float c = cos(tilt);
       float s = sin(tilt);
       vec3 v = vec3(q.x, q.y * c + q.z * s, -q.y * s + q.z * c);
@@ -84,9 +82,9 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
 
   let previousFrame;
   return function drawScene(frame) {
-    const { angle, zoom, cameraPosition = CAMERA_ORIGIN, cameraTilt, pawns, activePlayer, die } = frame;
+    const { angle, zoom, pawns, activePlayer, die } = frame;
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, cameraTilt, activePlayer, cameraPosition.x, cameraPosition.y, cameraPosition.z,
+    const state = [width, height, angle, zoom, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.a, die?.b, die?.r].join(',');
     if (state === previousFrame) return;
@@ -95,13 +93,12 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom, cameraTilt);
+    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
     gl.uniform2f(loc('viewport'), span / width, span / height);
     gl.uniform1f(loc('zoom'), zoom);
     gl.uniform1f(loc('tilt'), tilt);
     gl.uniform1f(loc('perspective'), perspective);
     gl.uniform1f(loc('offsetY'), -2 * offsetY / height);
-    gl.uniform3fv(loc('cameraTranslation'), boardCameraTranslation(angle, cameraPosition));
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);

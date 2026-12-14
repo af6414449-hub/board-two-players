@@ -4,6 +4,7 @@ const $d=id=>document.getElementById(id);const pileEls={};
 let discardTrigger;
 function openDiscard(kind) {
   if (busy || switching) return;
+  releaseCameraPointer();
   discardTrigger = document.activeElement;
   discardKind = kind;
   discardIndex = piles[kind].length - 1;

@@ -254,6 +254,31 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
 
 body { touch-action: auto; }
 
+#cameraLock { display: none; }
+
+@media (any-pointer: fine) {
+  #cameraLock:not([hidden]) {
+    display: block;
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: auto;
+    z-index: 31;
+    width: auto;
+    height: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--hud-edge);
+    border-radius: 7px;
+    background: var(--hud-paper);
+    color: var(--hud-ink);
+    font: 500 14px/1.3 system-ui, sans-serif;
+    cursor: pointer;
+  }
+
+  #cameraLock:not([hidden]):hover { background: var(--hud-hover); }
+  #cameraLock:focus-visible { outline: 2px solid var(--hud-selected); outline-offset: 2px; }
+}
+
 #turnHud {
   position: fixed;
   right: max(8px, env(safe-area-inset-right, 0px));
@@ -602,6 +627,7 @@ body { touch-action: auto; }
       });
     </script>
     <canvas id="c"></canvas>
+    <button id="cameraLock" type="button" aria-live="polite" hidden>Управлять камерой</button>
     <div id="turnHud" role="group" aria-label="Управление ходом">
       <button id="allHousesButton" type="button" aria-controls="houseInspect" aria-expanded="false">
         <span class="player-status">
@@ -1318,11 +1344,12 @@ function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' ·
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
 const cameraPointers = new Map();
+const cameraLockButton = document.getElementById('cameraLock');
 const MIN_MOUSE_TILT = 12 * Math.PI / 180;
 const MAX_MOUSE_TILT = 55 * Math.PI / 180;
 let cameraGesture = null;
 let lastCameraTap = 0;
-let previousMouse = null;
+let mouseOverBoard = false;
 let mousePress = null;
 
 function canControlCamera() {
@@ -1347,13 +1374,61 @@ function startCameraDrag(point, axis) {
 }
 
 function resetCameraMouse() {
-  previousMouse = null;
+  mouseOverBoard = false;
   mousePress = null;
 }
 
-c.onpointerenter = event => {
-  if (event.pointerType === 'mouse') previousMouse = pointerPosition(event);
+function cameraHasPointer() {
+  return document.pointerLockElement === c;
+}
+
+function releaseCameraPointer() {
+  if (cameraHasPointer()) document.exitPointerLock();
+}
+
+function showCameraLockError() {
+  cameraLockButton.textContent = 'Повторить захват мыши';
+  cameraLockButton.title = 'Браузер не включил захват мыши';
+}
+
+cameraLockButton.hidden = typeof c.requestPointerLock !== 'function';
+cameraLockButton.onclick = async () => {
+  if (cameraHasPointer()) {
+    releaseCameraPointer();
+  } else if (canControlCamera()) {
+    try {
+      await c.requestPointerLock();
+    } catch {
+      showCameraLockError();
+    }
+  }
 };
+document.addEventListener('pointerlockchange', () => {
+  resetCameraMouse();
+  cameraLockButton.textContent = cameraHasPointer() ? 'Esc — вернуть курсор' : 'Управлять камерой';
+  cameraLockButton.removeAttribute('title');
+});
+document.addEventListener('pointerlockerror', showCameraLockError);
+
+c.addEventListener('mousemove', event => {
+  if (event.sourceCapabilities?.firesTouchEvents) return;
+  const locked = cameraHasPointer();
+  const wasOverBoard = mouseOverBoard;
+  mouseOverBoard = true;
+  const { movementX = 0, movementY = 0 } = event;
+  if (event.buttons !== 0) {
+    if (locked && (movementX || movementY)) mousePress = null;
+    return;
+  }
+  if ((!locked && !wasOverBoard) || !canControlCamera()) return;
+
+  angle += movementX * .0062;
+  if (movementY) {
+    const tilt = cameraTilt ?? boardCamera(c.clientWidth, c.clientHeight, zoom).tilt;
+    cameraTilt = Math.max(MIN_MOUSE_TILT, Math.min(MAX_MOUSE_TILT, tilt + movementY * .0025));
+  }
+});
+
 c.onpointerleave = event => {
   if (event.pointerType === 'mouse') resetCameraMouse();
 };
@@ -1361,8 +1436,7 @@ c.onpointerleave = event => {
 c.onpointerdown = event => {
   if (!canControlCamera()) return;
   if (event.pointerType === 'mouse') {
-    previousMouse = pointerPosition(event);
-    if (event.button === 0) mousePress = previousMouse;
+    if (event.button === 0) mousePress = pointerPosition(event);
     return;
   }
   if (cameraPointers.size >= 2) return;
@@ -1375,21 +1449,12 @@ c.onpointerdown = event => {
 };
 
 c.onpointermove = event => {
-  const point = pointerPosition(event);
   if (event.pointerType === 'mouse') {
-    if (mousePress && Math.hypot(point.x - mousePress.x, point.y - mousePress.y) > 8) mousePress = null;
-    if (previousMouse && event.buttons === 0 && canControlCamera()) {
-      angle -= (point.x - previousMouse.x) * .0062;
-      const dy = point.y - previousMouse.y;
-      if (dy) {
-        const tilt = cameraTilt ?? boardCamera(c.clientWidth, c.clientHeight, zoom).tilt;
-        cameraTilt = Math.max(MIN_MOUSE_TILT, Math.min(MAX_MOUSE_TILT, tilt - dy * .0025));
-      }
-    }
-    previousMouse = point;
+    if (mousePress && Math.hypot(event.clientX - mousePress.x, event.clientY - mousePress.y) > 8) mousePress = null;
     return;
   }
   if (!cameraPointers.has(event.pointerId) || !cameraGesture || !canControlCamera()) return;
+  const point = pointerPosition(event);
   cameraPointers.set(event.pointerId, point);
   const gesture = cameraGesture;
   if (gesture.pinch) {
@@ -1430,7 +1495,6 @@ function endCameraPointer(event, allowTap) {
 
 c.onpointerup = event => {
   if (event.pointerType === 'mouse') {
-    previousMouse = pointerPosition(event);
     if (event.button === 0) {
       if (mousePress && canControlCamera()) cameraTap();
       mousePress = null;
@@ -1480,9 +1544,14 @@ function cameraKeyFrame(timestamp) {
 }
 
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && cameraHasPointer()) {
+    releaseCameraPointer();
+    return;
+  }
   if (!movementKeys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
       event.target.closest?.('input, textarea, select, [contenteditable]') || !canControlCamera()) return;
-  if (event.code === 'Space' && previousMouse === null && event.target.closest?.('button, a[href], [role="button"]')) return;
+  if (event.code === 'Space' && !mouseOverBoard && !cameraHasPointer() &&
+      event.target.closest?.('button, a[href], [role="button"]')) return;
   event.preventDefault();
   const startingMovement = heldCameraKeys.size === 0;
   heldCameraKeys.add(event.code);
@@ -1495,6 +1564,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => heldCameraKeys.delete(event.code));
 window.addEventListener('blur', () => {
   heldCameraKeys.clear();
+  releaseCameraPointer();
   resetCameraMouse();
 });
 {
@@ -1555,6 +1625,7 @@ function setCardsView(view) {
 
 function setCardsOpen(open) {
   const wasHidden = inspect.hidden;
+  if (open) releaseCameraPointer();
   inspect.hidden = !open;
   cardsButton.setAttribute('aria-expanded', String(open));
   if (open && wasHidden) inspect.querySelector('[data-cards-tab][aria-pressed="true"]').focus();
@@ -1862,6 +1933,7 @@ const $d=id=>document.getElementById(id);const pileEls={};
 let discardTrigger;
 function openDiscard(kind) {
   if (busy || switching) return;
+  releaseCameraPointer();
   discardTrigger = document.activeElement;
   discardKind = kind;
   discardIndex = piles[kind].length - 1;

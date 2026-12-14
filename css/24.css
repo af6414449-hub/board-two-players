@@ -10,6 +10,31 @@
 
 body { touch-action: auto; }
 
+#cameraLock { display: none; }
+
+@media (any-pointer: fine) {
+  #cameraLock:not([hidden]) {
+    display: block;
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: auto;
+    z-index: 31;
+    width: auto;
+    height: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--hud-edge);
+    border-radius: 7px;
+    background: var(--hud-paper);
+    color: var(--hud-ink);
+    font: 500 14px/1.3 system-ui, sans-serif;
+    cursor: pointer;
+  }
+
+  #cameraLock:not([hidden]):hover { background: var(--hud-hover); }
+  #cameraLock:focus-visible { outline: 2px solid var(--hud-selected); outline-offset: 2px; }
+}
+
 #turnHud {
   position: fixed;
   right: max(8px, env(safe-area-inset-right, 0px));

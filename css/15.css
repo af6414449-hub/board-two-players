@@ -1,0 +1,11 @@
+
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none}
+:is(#houseRow,#greenHouseRow) .houseCard{height:104px}:is(#houseRow,#greenHouseRow) .houseCard>img{object-fit:contain}
+#houseInspect:not([hidden]){display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:8px;padding:8px 6px 65px;box-sizing:border-box}
+#unifiedGrid{--w:min(19vw,12dvh);--h:calc(var(--w)*1.4);grid-template-columns:repeat(2,var(--w));grid-template-rows:repeat(10,min(6.6dvh,calc(var(--h)*.48)));grid-auto-flow:column;grid-auto-rows:unset;gap:0 4px;padding:5px 0 0;width:auto;max-width:none;align-items:start;height:calc(9 * min(6.6dvh,var(--h)*.48) + var(--h));}
+#sideDetail{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;min-width:0;height:100%;justify-content:center}
+#sideDetail>img{width:auto;max-width:95%;height: min(22dvh,30vw);object-fit:contain;flex:none}
+#sideDetail>img[hidden]{display:none}
+#houseInspect #inspectResidents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:5px;max-width:100%;}
+#houseInspect #inspectResidents img{width:100%;height:auto;max-height:23dvh;object-fit:contain;box-shadow:0 4px 10px #000d;}
+#houseNav{position:static;transform:none;gap:8px}#settleAction{position:static;width:auto;height:auto;min-height:36px;padding:6px 10px;font-size:13px}#settleAction:disabled{opacity:.35}

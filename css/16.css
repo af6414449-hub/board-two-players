@@ -1,0 +1,12 @@
+
+#sideDetail{justify-content:flex-start;gap:6px;--slotW:min(25vw,calc((100dvh - 100px)*.19));}
+#sideDetail>img{width:min(100%,36vw);height:min(32dvh,50vw);max-width:100%;max-height:none;object-fit:contain;flex:none;}
+#houseInspect #inspectResidents{grid-template-columns:repeat(2,minmax(0,var(--slotW)));justify-content:center;gap:5px;flex:none;}
+#houseInspect .residentSlot{width:100%;aspect-ratio:5/7;border:1px dashed #aaa;box-sizing:border-box;border-radius:4px;display:flex;align-items:center;justify-content:center;}
+#houseInspect #inspectResidents .residentSlot img{width:100%;height:100%;max-height:none;object-fit:contain;border-radius:3px;box-shadow:0 3px 8px #000b;}
+:is(#houseRow,#greenHouseRow) .miniResidents{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;}
+:is(#houseRow,#greenHouseRow) .miniResidents img{position:absolute;width:100%;height:100%;max-height:none;max-width:none;object-fit:contain;left:0;top:0;box-shadow:0 2px 5px #0009;}
+:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(1){transform:translateY(-12px)}
+:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(2){transform:translateY(-24px)}
+:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(3){transform:translateY(-36px)}
+:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(4){transform:translateY(-48px)}

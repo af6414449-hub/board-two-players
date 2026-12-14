@@ -1,0 +1,1 @@
+:is(#houseRow,#greenHouseRow) .houseCard>img{object-fit:fill;background:transparent;display:block}:is(#houseRow,#greenHouseRow) .houseCard>.back{background:transparent;border:0;box-shadow:none}

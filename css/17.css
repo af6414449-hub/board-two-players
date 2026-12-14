@@ -1,0 +1,7 @@
+
+:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(1){transform:translate(8px,8px)}:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(2){transform:translate(16px,16px)}:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(3){transform:translate(24px,24px)}:is(#houseRow,#greenHouseRow) .miniResidents img:nth-child(4){transform:translate(32px,32px)}
+#playerHand{position:fixed;left:65px;right:5px;bottom:5px;height: min(27dvh,180px);z-index:12;pointer-events:none;}
+#playerHand .houseCard{position:absolute;pointer-events:auto;touch-action:none;transition:left .28s,top .28s,transform .15s;width:var(--hw);height:calc(var(--hw)*1.4);}
+#playerHand .houseCard img{object-fit:fill;background:transparent}#playerHand .houseCard.selected img,.residentSlot.picked,#previewHand img.selected{outline:3px solid #ffc83d;outline-offset:-3px}
+#previewHand{position:absolute;bottom:5px;left:76px;right:5px;height:82px;display:flex;align-items:end;overflow-x:auto;touch-action:pan-x;gap:3px;z-index:42}#previewHand img{height:78px;width:auto;flex:none;border-radius:4px;box-shadow:0 2px 6px #000b;touch-action:pan-x}
+#houseInspect:not([hidden]){padding-bottom:100px}#sideDetail{--slotW:min(25vw,calc((100dvh - 155px)*.16))}#sideDetail>img{height:min(27dvh,48vw)}#unifiedGrid{grid-template-rows:repeat(10,min(5.5dvh,calc(var(--h)*.48)))}

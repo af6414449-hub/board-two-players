@@ -1,0 +1,1 @@
+:is(#houseRow,#greenHouseRow){display:block;width:640px;height:238px;padding:0;overflow:visible;pointer-events:none}:is(#houseRow,#greenHouseRow) .houseCard{position:absolute;width:74px;height:104px;margin:0!important;pointer-events:auto}:is(#houseRow,#greenHouseRow) .miniResidents{gap:1px;bottom:calc(100% + 2px)}:is(#houseRow,#greenHouseRow) .miniResidents img{max-height:24px}

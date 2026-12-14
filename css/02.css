@@ -1,0 +1,1 @@
+#playerBalance{position:fixed;top:auto;left:auto;right:70px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 12px);background:#fff;border-radius:12px;padding:5px 9px;z-index:11;display:flex;align-items:center;gap:8px;font:700 28px system-ui;color:#222;pointer-events:none;font-variant-numeric:tabular-nums}#playerBalance svg{width:34px;height:34px;flex:none}#msg{top:68px}

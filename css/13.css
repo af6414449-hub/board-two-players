@@ -1,0 +1,6 @@
+
+#allHousesGrid{width:calc(100vw - 12px);column-gap:3px;row-gap:0;align-items:end;}
+#allHousesGrid .overviewCard{margin-top:0;}
+@media (orientation:portrait){#allHousesGrid{width:min(calc(100vw - 12px),calc((100dvh - 76px) * .66));}#allHousesGrid .overviewCard:nth-child(n+5){margin-top:-17%;}}
+@media (orientation:landscape){#allHousesGrid{width:min(calc(100vw - 12px),calc((100dvh - 76px) * 3.2));}#allHousesGrid .overviewCard:nth-child(n+11){margin-top:-12%;}}
+#allHousesGrid .overviewMini{margin-bottom:-12%;}

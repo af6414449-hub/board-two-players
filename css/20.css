@@ -1,0 +1,7 @@
+
+#b{top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:8px;width:54px;height:54px;z-index:20}
+#b .cube{scale:.72}
+#playerBalance{top:auto;left:auto;right:70px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 12px);font-size:22px;gap:4px}
+#playerBalance svg{width:26px;height:26px}
+#playerHand{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 60px);left:5px;right:5px}
+@media(max-width:350px){#playerBalance{font-size:18px;right:62px;gap:2px}#playerBalance svg{width:20px;height:20px}#b{right:4px;width:50px}}

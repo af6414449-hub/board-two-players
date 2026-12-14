@@ -84,9 +84,9 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
 
   let previousFrame;
   return function drawScene(frame) {
-    const { angle, zoom, cameraPosition = CAMERA_ORIGIN, pawns, activePlayer, die } = frame;
+    const { angle, zoom, cameraPosition = CAMERA_ORIGIN, cameraTilt, pawns, activePlayer, die } = frame;
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, activePlayer, cameraPosition.x, cameraPosition.y, cameraPosition.z,
+    const state = [width, height, angle, zoom, cameraTilt, activePlayer, cameraPosition.x, cameraPosition.y, cameraPosition.z,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.a, die?.b, die?.r].join(',');
     if (state === previousFrame) return;
@@ -95,7 +95,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
+    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom, cameraTilt);
     gl.uniform2f(loc('viewport'), span / width, span / height);
     gl.uniform1f(loc('zoom'), zoom);
     gl.uniform1f(loc('tilt'), tilt);

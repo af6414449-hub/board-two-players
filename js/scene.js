@@ -10,10 +10,10 @@ function boardCameraTranslation(angle, position) {
   return [position.x * c - position.z * s, position.x * s + position.z * c, position.y];
 }
 
-function boardCamera(width, height, zoom) {
+function boardCamera(width, height, zoom, cameraTilt) {
   const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
   const perspective = 1 - fraction;
-  const tilt = .663225 * perspective + (Math.PI / 10) * fraction ** 2;
+  const tilt = cameraTilt ?? (.663225 * perspective + (Math.PI / 10) * fraction ** 2);
   const span = Math.min(width, height) * (.68 + .18 * fraction);
   // Keep the outside of the board centered as its projected depth changes.
   const orbitRadius = 2 * (zoom - MIN_BOARD_ZOOM) / zoom * (.42 + .24 * fraction ** 2);
@@ -22,8 +22,8 @@ function boardCamera(width, height, zoom) {
   return { span, offsetY, tilt, perspective };
 }
 
-function boardProjection(width, height, zoom, angle, position = CAMERA_ORIGIN) {
-  const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
+function boardProjection(width, height, zoom, angle, position = CAMERA_ORIGIN, cameraTilt) {
+  const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom, cameraTilt);
   const scale = span * zoom / 2;
   const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
   const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
@@ -248,10 +248,10 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     }
   }
 
-  return function drawScene({ angle, zoom, cameraPosition = CAMERA_ORIGIN, pawns, activePlayer, die }) {
+  return function drawScene({ angle, zoom, cameraPosition = CAMERA_ORIGIN, cameraTilt, pawns, activePlayer, die }) {
     const { width, height } = canvas;
     const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
-    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom,
+    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom, cameraTilt,
       cameraPosition.x, cameraPosition.y, cameraPosition.z].join(',');
     const state = [cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
@@ -259,7 +259,7 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     if (state === previousState) return;
     previousState = state;
     if (cameraState !== previousCamera) {
-      projection = boardProjection(viewWidth, viewHeight, zoom, angle, cameraPosition);
+      projection = boardProjection(viewWidth, viewHeight, zoom, angle, cameraPosition, cameraTilt);
       rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
       boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
       if (coins.width !== width) coins.width = width;

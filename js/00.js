@@ -3,6 +3,7 @@
 
 const c = document.getElementById('c');
 const cameraPosition = { ...CAMERA_ORIGIN };
+let cameraTilt = null;
 const H = .052;
 const pipMap = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
@@ -27,7 +28,7 @@ const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
 let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
-  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle, cameraPosition);
+  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle, cameraPosition, cameraTilt);
   const position = projection.point(x, y, z);
   return [position.x, position.y];
 }
@@ -61,9 +62,11 @@ function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' ·
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
 const cameraPointers = new Map();
+const MIN_MOUSE_TILT = 12 * Math.PI / 180;
+const MAX_MOUSE_TILT = 55 * Math.PI / 180;
 let cameraGesture = null;
 let lastCameraTap = 0;
-let previousMouseX = null;
+let previousMouse = null;
 let mousePress = null;
 
 function canControlCamera() {
@@ -88,12 +91,12 @@ function startCameraDrag(point, axis) {
 }
 
 function resetCameraMouse() {
-  previousMouseX = null;
+  previousMouse = null;
   mousePress = null;
 }
 
 c.onpointerenter = event => {
-  if (event.pointerType === 'mouse') previousMouseX = event.clientX;
+  if (event.pointerType === 'mouse') previousMouse = pointerPosition(event);
 };
 c.onpointerleave = event => {
   if (event.pointerType === 'mouse') resetCameraMouse();
@@ -102,8 +105,8 @@ c.onpointerleave = event => {
 c.onpointerdown = event => {
   if (!canControlCamera()) return;
   if (event.pointerType === 'mouse') {
-    previousMouseX = event.clientX;
-    if (event.button === 0) mousePress = pointerPosition(event);
+    previousMouse = pointerPosition(event);
+    if (event.button === 0) mousePress = previousMouse;
     return;
   }
   if (cameraPointers.size >= 2) return;
@@ -116,16 +119,21 @@ c.onpointerdown = event => {
 };
 
 c.onpointermove = event => {
+  const point = pointerPosition(event);
   if (event.pointerType === 'mouse') {
-    if (mousePress && Math.hypot(event.clientX - mousePress.x, event.clientY - mousePress.y) > 8) mousePress = null;
-    if (previousMouseX !== null && event.buttons === 0 && canControlCamera()) {
-      angle -= (event.clientX - previousMouseX) * .0062;
+    if (mousePress && Math.hypot(point.x - mousePress.x, point.y - mousePress.y) > 8) mousePress = null;
+    if (previousMouse && event.buttons === 0 && canControlCamera()) {
+      angle -= (point.x - previousMouse.x) * .0062;
+      const dy = point.y - previousMouse.y;
+      if (dy) {
+        const tilt = cameraTilt ?? boardCamera(c.clientWidth, c.clientHeight, zoom).tilt;
+        cameraTilt = Math.max(MIN_MOUSE_TILT, Math.min(MAX_MOUSE_TILT, tilt - dy * .0025));
+      }
     }
-    previousMouseX = event.clientX;
+    previousMouse = point;
     return;
   }
   if (!cameraPointers.has(event.pointerId) || !cameraGesture || !canControlCamera()) return;
-  const point = pointerPosition(event);
   cameraPointers.set(event.pointerId, point);
   const gesture = cameraGesture;
   if (gesture.pinch) {
@@ -166,7 +174,7 @@ function endCameraPointer(event, allowTap) {
 
 c.onpointerup = event => {
   if (event.pointerType === 'mouse') {
-    previousMouseX = event.clientX;
+    previousMouse = pointerPosition(event);
     if (event.button === 0) {
       if (mousePress && canControlCamera()) cameraTap();
       mousePress = null;
@@ -218,7 +226,7 @@ function cameraKeyFrame(timestamp) {
 document.addEventListener('keydown', event => {
   if (!movementKeys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
       event.target.closest?.('input, textarea, select, [contenteditable]') || !canControlCamera()) return;
-  if (event.code === 'Space' && previousMouseX === null && event.target.closest?.('button, a[href], [role="button"]')) return;
+  if (event.code === 'Space' && previousMouse === null && event.target.closest?.('button, a[href], [role="button"]')) return;
   event.preventDefault();
   const startingMovement = heldCameraKeys.size === 0;
   heldCameraKeys.add(event.code);
@@ -401,7 +409,7 @@ inspect.addEventListener('keydown', event => {
 });
 
 startBoardScene(c, { H, pipMap }, () => ({
-  angle, zoom, cameraPosition, activePlayer, die,
+  angle, zoom, cameraPosition, cameraTilt, activePlayer, die,
   pawns: [...playerColors, [.95, .72, .035], [.035, .55, .88]].map((color, player) => {
     const [x, y] = pawnPosition(player);
     return { x, y, height: player === activePlayer ? lift : 0, color };

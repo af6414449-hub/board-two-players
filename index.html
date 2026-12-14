@@ -118,6 +118,112 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
 @media(max-width:350px){#playerBalance{font-size:18px;right:62px;gap:2px}#playerBalance svg{width:20px;height:20px}#b{right:4px;width:50px}}
 #turnResult{pointer-events:none}#turnResult section{pointer-events:auto;cursor:pointer}
 #passTurn{position:fixed;left:182px;right:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 5px);width:44px;height:44px;z-index:21;border:0;background:#fff;color:#a52c35;display:grid;place-items:center}#passTurn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#passTurn:disabled{opacity:.45}#playerBalance{border:2px solid #a52c35}@media(max-width:370px){#passTurn{left:174px;width:38px} .discardShortcut{width:38px}}
+@media (min-width: 1000px) and (min-height: 600px) {
+  #playerHand {
+    --hand-direction: vertical;
+    --hand-card-width: clamp(136px, 12vw, 198px);
+    top: max(14px, env(safe-area-inset-top));
+    right: auto;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px);
+    left: max(14px, env(safe-area-inset-left));
+    width: calc(var(--hand-card-width) + 38px);
+    height: auto;
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+  }
+
+  #playerHand:not(:empty) { pointer-events: auto; }
+  #playerHand > .houseCard { cursor: pointer; }
+
+  #houseInspect:not([hidden]) {
+    --preview-strip-height: clamp(132px, 23dvh, 220px);
+    display: grid;
+    grid-template-columns: minmax(0, 27vw) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(14px, 2vw, 32px);
+    padding: 18px max(56px, 4vw) 14px;
+  }
+
+  #houseInspect:not([hidden]):has(#previewHand img) {
+    grid-template-rows: minmax(0, 1fr) var(--preview-strip-height);
+  }
+
+  #unifiedGrid {
+    --w: clamp(108px, 10vw, 172px);
+    grid-template-columns: repeat(2, var(--w));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-rows: var(--h);
+    align-content: start;
+    justify-content: center;
+    height: auto;
+    min-height: 0;
+    padding: 6px;
+    gap: 8px;
+    overflow: auto;
+  }
+
+  #sideDetail {
+    --slotW: min(17vw, 18dvh, 218px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 0;
+    height: auto;
+    gap: 12px;
+  }
+
+  #sideDetail > img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    max-height: min(59dvh, 560px);
+    justify-self: center;
+  }
+
+  #houseInspect #inspectResidents {
+    grid-area: 1 / 2;
+    gap: 10px;
+  }
+
+  #houseNav {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  #previewHand {
+    position: static;
+    grid-column: 1 / -1;
+    align-items: center;
+    height: 100%;
+    gap: 10px;
+    padding-inline: 8px;
+  }
+
+  #previewHand:empty { display: none; }
+  #previewHand img { height: calc(100% - 14px); cursor: pointer; }
+
+  #discardUI { padding-bottom: clamp(166px, 26dvh, 246px); }
+  #discardList img { max-width: min(10vw, 148px); }
+  #discardHand { height: clamp(132px, 23dvh, 220px); gap: 10px; }
+  #discardHand img { height: calc(100% - 8px); cursor: pointer; }
+}
+
+@media (min-width: 1000px) and (min-height: 600px) and (hover: hover) {
+  #playerHand:not(.cardGesture) > .houseCard:hover {
+    z-index: 90 !important;
+    transform: translateX(14px);
+  }
+
+  #playerHand:not(.cardGesture) > .houseCard:hover img,
+  #previewHand img:hover,
+  #discardHand img:hover {
+    outline: 3px solid #ffc83d;
+    outline-offset: -3px;
+  }
+}
 </style>
   </head>
   <body>
@@ -213,10 +319,10 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const span = Math.min(width, height) * .86;
+    const { span, offsetY } = boardCamera(width, height, zoom);
     gl.uniform2f(loc('viewport'), span / width, span / height);
     gl.uniform1f(loc('zoom'), zoom);
-    gl.uniform3f(loc('camera'), 0, -(zoom - 1) * span / height * .84, 0);
+    gl.uniform3f(loc('camera'), 0, -2 * offsetY / height, 0);
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -244,6 +350,17 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }) {
 </script>
 <script>
 "use strict";
+
+const MIN_BOARD_ZOOM = 1;
+const MAX_BOARD_ZOOM = 3;
+
+function boardCamera(width, height, zoom) {
+  const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
+  const span = Math.min(width, height) * (.68 + .18 * fraction);
+  // At close zoom, aim farther from the center to follow the outer sectors.
+  const offsetY = span * (zoom - MIN_BOARD_ZOOM) * (.42 + .24 * fraction ** 2);
+  return { span, offsetY, fraction };
+}
 
 function loadBoardImage(url) {
   const image = new Image();
@@ -400,10 +517,10 @@ function createCanvas2DRenderer(canvas, pipMap) {
     previousState = state;
     previousImage = boardImage;
 
-    const span = Math.min(width, height) * .86;
+    const { span, offsetY } = boardCamera(width, height, zoom);
     const scale = span * zoom / 2;
     const centerX = width / 2;
-    const centerY = height / 2 + (zoom - 1) * span * .42;
+    const centerY = height / 2 + offsetY;
     const cosine = Math.cos(angle), sine = Math.sin(angle);
     function project(x, y) {
       return [centerX + (x * cosine - y * sine) * scale,
@@ -449,7 +566,7 @@ function createCanvas2DRenderer(canvas, pipMap) {
       ctx.fillRect(-half, -half, 2 * half, 2 * half);
       ctx.strokeStyle = '#9b9589';
       ctx.strokeRect(-half, -half, 2 * half, 2 * half);
-      for (const pip of pipMap[die.value]) {
+      for (const pip of pipMap[die.value] ?? pipMap[1]) {
         circle((pip % 3 - 1) * half * .55, (Math.floor(pip / 3) - 1) * half * .55,
           half * .13, '#171717');
       }
@@ -475,20 +592,39 @@ function showFace(n){buttonValue=n;orientButton(...faceAngles[n]);button.setAttr
 const outerPixels=[[[859,138],[923,175],[980,219],[1032,269],[1077,327],[1110,390]],[[1110,856],[1075,921],[1030,979],[978,1030],[922,1074],[858,1110]],[[380,1107],[320,1070],[263,1024],[211,972],[169,916],[135,851]],[[136,392],[171,327],[216,270],[267,218],[324,174],[387,138]]];
 const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18]));let branch=null,positionOverride=null;
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
-let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=3,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
+let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
   const width = c.clientWidth, height = c.clientHeight;
-  const span = Math.min(width, height) * .86;
+  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
   const rotatedX = x * Math.cos(angle) - y * Math.sin(angle);
   const rotatedY = x * Math.sin(angle) + y * Math.cos(angle);
-  const perspective = c.dataset.renderer === 'canvas2d' ? 0 : (3 - zoom) / 2;
+  const perspective = c.dataset.renderer === 'canvas2d' ? 0 : 1 - fraction;
   const tilt = .663225 * perspective;
   const projectedY = rotatedY * Math.cos(tilt) + z * Math.sin(tilt);
   const depth = -rotatedY * Math.sin(tilt) + z * Math.cos(tilt);
   const scale = span * zoom / (2 * (1 - depth * perspective / 5));
-  return [width / 2 + rotatedX * scale, height / 2 - projectedY * scale + (zoom - 1) * span * .42];
+  return [width / 2 + rotatedX * scale, height / 2 - projectedY * scale + offsetY];
 }
-const wait=ms=>new Promise(r=>setTimeout(r,ms));function anim(ms,fn){return new Promise((r,reject)=>{let s=performance.now();function tick(t){let p=Math.min(1,(t-s)/ms);try{fn(p)}catch(err){reject(err);return}p<1?requestAnimationFrame(tick):r()}requestAnimationFrame(tick)})}const cellTexts=['Лотерея! Выигрыш +20 монет','Стрелка','Делай ставку, бросай кубик, выигрывай деньги','За поимку мафиози премия +20 монет','Взятка! Заплати полиции 10 монет','Стрелка','Стихийное бедствие!','За поимку мафиози премия +10 монет','Свежие новости! Заплати 10 монет','Стрелка','Новости!','За поимку мафиози премия +10 монет','Грабёж! Заплати мафиози 30 монет','Стрелка','Полиция!','За поимку мафиози премия +10 монет'];
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function anim(duration, update) {
+  return new Promise((resolve, reject) => {
+    const started = performance.now();
+    function tick(timestamp) {
+      // A frame timestamp can precede a task that scheduled it.
+      const progress = Math.max(0, Math.min(1, (timestamp - started) / duration));
+      try {
+        update(progress);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      if (progress < 1) requestAnimationFrame(tick);
+      else resolve();
+    }
+    requestAnimationFrame(tick);
+  });
+}
+const cellTexts=['Лотерея! Выигрыш +20 монет','Стрелка','Делай ставку, бросай кубик, выигрывай деньги','За поимку мафиози премия +20 монет','Взятка! Заплати полиции 10 монет','Стрелка','Стихийное бедствие!','За поимку мафиози премия +10 монет','Свежие новости! Заплати 10 монет','Стрелка','Новости!','За поимку мафиози премия +10 монет','Грабёж! Заплати мафиози 30 монет','Стрелка','Полиция!','За поимку мафиози премия +10 монет'];
 const result=document.createElement('div');result.id='turnResult';result.hidden=true;result.innerHTML='<section></section>';document.body.append(result);result.onclick=()=>{result.hidden=true;button.disabled=false};
 async function rollDice(){let n=1+Math.floor(Math.random()*6),end={1:[0,0],6:[Math.PI,0],3:[0,-Math.PI/2],4:[0,Math.PI/2],2:[Math.PI/2,0],5:[-Math.PI/2,0]}[n];const startButton=faceAngles[buttonValue],endButton=faceAngles[n];let pawnPos=pawnPosition(activePlayer);let corners=[[.68,.78],[-.68,.78],[.68,-.78],[-.68,-.78]];let corner=corners.sort((a,b)=>Math.hypot(b[0]-pawnPos[0],b[1]-pawnPos[1])-Math.hypot(a[0]-pawnPos[0],a[1]-pawnPos[1]))[0];await anim(1400,p=>{let e=1-Math.pow(1-p,2);orientButton(startButton[0]+(1080+endButton[0]-startButton[0])*e,startButton[1]+(720+endButton[1]-startButton[1])*e);die={x:corner[0]+Math.sign(corner[0])*.21*e,y:corner[1]-Math.sign(corner[1])*.26*e,z:H+Math.abs(Math.sin(p*Math.PI*3))* .38*(1-p),a:(Math.PI*4+end[0])*e,b:(Math.PI*4+end[1])*e,r:Math.PI*2*e+.35,value:p<.9 ? 1+Math.floor(p*18)%6 : n}});button.style.transform="";showFace(n);await wait(850);die=null;return n;
 }
@@ -498,7 +634,7 @@ function needsExtraRoll(b,e){return b===0||b===1||b===2&&e>=2&&e<=5||b===3&&e!==
 function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' · сумма: '+(n*[5,3,2,2,3,5][e-1])+' монет';if(b===1)return (e<=3?'Сила: ':'Количество домов: ')+n;if(b===2){if(e===3)return 'Сумма: '+n*30+' монет';if(e===4)return 'Количество домов: '+n+' · налог: '+n*10+' монет';return 'Количество домов: '+n;}if(b===3){if(e===4||e===6)return 'Сумма: '+n*10+' монет';return 'Количество: '+n;}return '';}
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;document.getElementById("balanceValue").textContent=money;document.getElementById("playerBalance").setAttribute("aria-label","Баланс: "+money+" монет");}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
-let pts=new Map(),g=null,last=0;function z(v){zoom=Math.max(1,Math.min(3,v))}function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g=pts.size===2?{pinch:true,d:dist(),z:zoom}:{x:e.clientX,y:e.clientY,a:angle,z:zoom}};c.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&g.pinch){z(g.z*dist()/g.d);return}if(!g||g.pinch)return;let dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?1:2;if(g.axis===1)angle=g.a-dx*.0062;else if(g.axis===2)z(g.z*Math.exp(-dy*.006))};function up(e){pts.delete(e.pointerId);if(g&&!g.axis&&!g.pinch){let t=performance.now();if(t-last<350){z(zoom>1?1:3);last=0}else last=t}g=null;if(pts.size===1){let p=[...pts.values()][0];g={...p,a:angle,z:zoom,axis:2}}}c.onpointerup=e=>{let tap=g&&!g.axis&&!g.pinch&&pts.size===1;if(tap&&!result.hidden){result.hidden=true;button.disabled=busy;pts.delete(e.pointerId);g=null;last=0;return;}up(e)};c.onpointercancel=up;c.onwheel=e=>{e.preventDefault();z(zoom*Math.exp(-e.deltaY*.002))};
+let pts=new Map(),g=null,last=0;function z(v){zoom=Math.max(MIN_BOARD_ZOOM,Math.min(MAX_BOARD_ZOOM,v))}function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g=pts.size===2?{pinch:true,d:dist(),z:zoom}:{x:e.clientX,y:e.clientY,a:angle,z:zoom}};c.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&g.pinch){z(g.z*dist()/g.d);return}if(!g||g.pinch)return;let dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?1:2;if(g.axis===1)angle=g.a-dx*.0062;else if(g.axis===2)z(g.z*Math.exp(-dy*.006))};function up(e){pts.delete(e.pointerId);if(g&&!g.axis&&!g.pinch){let t=performance.now();if(t-last<350){z(zoom>MIN_BOARD_ZOOM?MIN_BOARD_ZOOM:MAX_BOARD_ZOOM);last=0}else last=t}g=null;if(pts.size===1){let p=[...pts.values()][0];g={...p,a:angle,z:zoom,axis:2}}}c.onpointerup=e=>{let tap=g&&!g.axis&&!g.pinch&&pts.size===1;if(tap&&!result.hidden){result.hidden=true;button.disabled=busy;pts.delete(e.pointerId);g=null;last=0;return;}up(e)};c.onpointercancel=up;c.onwheel=e=>{e.preventDefault();z(zoom*Math.exp(-e.deltaY*.002))};
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
 const deckEl=document.getElementById('houseDeck'), rowEl=document.getElementById('houseRow'), inspectEl=document.getElementById('houseInspect');
@@ -559,10 +695,133 @@ document.addEventListener('contextmenu',e=>e.preventDefault(),true);document.add
 <script>
 const hand=document.createElement('div');hand.id='playerHand';document.body.append(hand);const ph=document.createElement('div');ph.id='previewHand';inspect.append(ph);action.remove();window.selectedHand=null;
 window.handFull=()=>hand.children.length>=30;
-function handLayout(){let a=[...hand.children],w=Math.min(82,hand.clientWidth/5,hand.clientHeight/2.1);hand.style.setProperty('--hw',w+'px');a.forEach((c,i)=>{let r=Math.floor(i/10),n=Math.min(10,a.length-r*10),step=Math.min(w+3,(hand.clientWidth-w)/Math.max(1,n-1));c.style.left=((hand.clientWidth-w-step*(n-1))/2+i%10*step)+'px';c.style.top=(hand.clientHeight-w*1.4-(Math.ceil(a.length/10)-1-r)*w*.36)+'px';c.style.zIndex=i+1;c.classList.toggle('selected',c===window.selectedHand)})}
+let handVertical = false;
+
+function handLayout() {
+  const cards = [...hand.children];
+  handVertical = getComputedStyle(hand).getPropertyValue('--hand-direction').trim() === 'vertical';
+  const width = handVertical
+    ? Math.max(0, hand.offsetWidth - 38)
+    : Math.min(82, hand.clientWidth / 5, hand.clientHeight / 2.1);
+  const height = width * 1.4;
+  hand.style.setProperty('--hw', width + 'px');
+
+  const verticalStep = Math.max(30, Math.min(height + 8,
+    (hand.clientHeight - height - 16) / Math.max(1, cards.length - 1)));
+  cards.forEach((card, index) => {
+    if (handVertical) {
+      card.style.left = '8px';
+      card.style.top = (8 + index * verticalStep) + 'px';
+    } else {
+      const row = Math.floor(index / 10);
+      const count = Math.min(10, cards.length - row * 10);
+      const step = Math.min(width + 3, (hand.clientWidth - width) / Math.max(1, count - 1));
+      card.style.left = ((hand.clientWidth - width - step * (count - 1)) / 2 + index % 10 * step) + 'px';
+      card.style.top = (hand.clientHeight - height - (Math.ceil(cards.length / 10) - 1 - row) * width * .36) + 'px';
+    }
+    card.style.zIndex = index + 1;
+    card.classList.toggle('selected', card === window.selectedHand);
+  });
+}
 window.refreshHand=()=>{handLayout();ph.replaceChildren();for(let c of hand.children){if(c.dataset.kind!=='resident'||c.dataset.ready!=='1')continue;let im=new Image();im.src=c.querySelector('img').src;im.classList.toggle('selected',c===window.selectedHand);im.onclick=()=>{window.selectedHand=window.selectedHand===c?null:c;window.refreshHand()};ph.append(im)}};
 function placeHouse(c){if(c.dataset.ready!=='1')return;let row=activeRow();c.style.transform='';c.classList.remove('selected');row.append(c);c.style.left='';c.style.top='';let a=[...row.children];a.forEach((el,i)=>{let r=Math.floor(i/10),n=Math.min(10,a.length-r*10);el.style.left=((640-74-(n-1)*62)/2+i%10*62)+'px';el.style.top=(18+r*116)+'px';el.style.zIndex=i+1});if(window.selectedHand===c)window.selectedHand=null;window.refreshHand()}
-window.addHand=c=>{hand.append(c);handLayout();let g=null;function reset(){for(let el of hand.children)el.style.transform='';handLayout();g=null}function focus(k){g.k=k;[...hand.children].forEach((el,j)=>{let d=j-k;el.style.transform=d===0?'translateY(-22px)':Math.floor(j/10)===Math.floor(k/10)?`translateX(${Math.sign(d)*Math.max(0,20-4*(Math.abs(d)-1))}px)`:'';el.style.zIndex=d===0?100:j+1})}c.onpointerdown=e=>{if(c.dataset.ready!=='1')return;e.preventDefault();e.stopPropagation();c.setPointerCapture(e.pointerId);if(c.parentElement!==hand){g={table:true,x:e.clientX,y:e.clientY};return}let a=[...hand.children],i=a.indexOf(c);g={x:e.clientX,y:e.clientY,i,k:i,step:Math.max(12,a[i+1]&&Math.floor((i+1)/10)===Math.floor(i/10)?a[i+1].offsetLeft-c.offsetLeft:c.offsetWidth/2)};focus(i)};c.onpointermove=e=>{if(!g||g.table)return;let k=Math.max(Math.floor(g.i/10)*10,Math.min(hand.children.length-1,Math.floor(g.i/10)*10+9,g.i+Math.round((e.clientX-g.x)/g.step)));focus(k)};c.onpointerup=e=>{if(!g)return;let q=g;if(q.table){g=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)<15){if(window.selectedHand?.dataset.kind==='resident')settleResident(c);else openUnified(c)}return}let chosen=hand.children[q.k];reset();if(!chosen)return;if(q.y-e.clientY>35&&chosen.dataset.kind==='house'){placeHouse(chosen);return}window.selectedHand=window.selectedHand===chosen?null:chosen;window.refreshHand()};c.onpointercancel=reset;c.onlostpointercapture=reset};window.addEventListener('resize',handLayout);
+window.addHand = card => {
+  hand.append(card);
+  handLayout();
+  if (handVertical) hand.scrollTop = hand.scrollHeight;
+  let gesture = null;
+
+  function reset() {
+    if (!gesture) return;
+    if (!gesture.table) {
+      hand.classList.remove('cardGesture');
+      for (const item of hand.children) item.style.transform = '';
+      handLayout();
+    }
+    gesture = null;
+  }
+
+  function focus(index) {
+    gesture.focused = index;
+    [...hand.children].forEach((item, position) => {
+      const distance = position - index;
+      if (gesture.vertical) {
+        item.style.transform = distance === 0 ? 'translateX(16px)' : '';
+      } else {
+        const sameRow = Math.floor(position / 10) === Math.floor(index / 10);
+        const offset = Math.sign(distance) * Math.max(0, 20 - 4 * (Math.abs(distance) - 1));
+        item.style.transform = distance === 0 ? 'translateY(-22px)' : sameRow ? `translateX(${offset}px)` : '';
+      }
+      item.style.zIndex = distance === 0 ? 100 : position + 1;
+    });
+  }
+
+  card.onpointerdown = event => {
+    if (card.dataset.ready !== '1') return;
+    event.preventDefault();
+    event.stopPropagation();
+    card.setPointerCapture(event.pointerId);
+    const { clientX: x, clientY: y } = event;
+    if (card.parentElement !== hand) {
+      gesture = { table: true, x, y };
+      return;
+    }
+    const cards = [...hand.children];
+    const index = cards.indexOf(card);
+    const vertical = handVertical;
+    const next = cards[index + 1];
+    const previous = cards[index - 1];
+    const rowStart = Math.floor(index / 10) * 10;
+    const step = vertical
+      ? (next ? next.offsetTop - card.offsetTop : previous ? card.offsetTop - previous.offsetTop : card.offsetHeight / 2)
+      : (next && index < rowStart + 9 ? next.offsetLeft - card.offsetLeft : card.offsetWidth / 2);
+    gesture = { x, y, index, vertical, rowStart, step: Math.max(12, step) };
+    hand.classList.add('cardGesture');
+    focus(index);
+  };
+
+  card.onpointermove = event => {
+    if (!gesture || gesture.table) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (gesture.vertical) {
+      if (!gesture.axis && Math.hypot(dx, dy) > 8) gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (gesture.axis !== 'y') return;
+    }
+    const min = gesture.vertical ? 0 : gesture.rowStart;
+    const max = gesture.vertical ? hand.children.length - 1 : Math.min(hand.children.length - 1, gesture.rowStart + 9);
+    const offset = Math.round((gesture.vertical ? dy : dx) / gesture.step);
+    focus(Math.max(min, Math.min(max, gesture.index + offset)));
+  };
+
+  card.onpointerup = event => {
+    if (!gesture) return;
+    const { x, y, table, vertical, axis, focused } = gesture;
+    const dx = event.clientX - x;
+    const dy = event.clientY - y;
+    const chosen = hand.children[focused];
+    reset();
+    if (table) {
+      if (Math.hypot(dx, dy) < 15) {
+        if (window.selectedHand?.dataset.kind === 'resident') settleResident(card);
+        else openUnified(card);
+      }
+      return;
+    }
+    if (!chosen || chosen.dataset.ready !== '1') return;
+    const placing = vertical ? axis !== 'y' && dx > 35 : dy < -35;
+    if (placing && chosen.dataset.kind === 'house') {
+      placeHouse(chosen);
+      return;
+    }
+    window.selectedHand = window.selectedHand === chosen ? null : chosen;
+    window.refreshHand();
+  };
+
+  card.onpointercancel = reset;
+  card.onlostpointercapture = reset;
+};
+window.addEventListener('resize', handLayout);
 </script>
 <script>
 const piles={house:[],resident:[]};let discardKind='house',discardIndex=0,discardHand=null;

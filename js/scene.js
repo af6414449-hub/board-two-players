@@ -1,5 +1,16 @@
 "use strict";
 
+const MIN_BOARD_ZOOM = 1;
+const MAX_BOARD_ZOOM = 3;
+
+function boardCamera(width, height, zoom) {
+  const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
+  const span = Math.min(width, height) * (.68 + .18 * fraction);
+  // At close zoom, aim farther from the center to follow the outer sectors.
+  const offsetY = span * (zoom - MIN_BOARD_ZOOM) * (.42 + .24 * fraction ** 2);
+  return { span, offsetY, fraction };
+}
+
 function loadBoardImage(url) {
   const image = new Image();
   image.fetchPriority = 'low';
@@ -155,10 +166,10 @@ function createCanvas2DRenderer(canvas, pipMap) {
     previousState = state;
     previousImage = boardImage;
 
-    const span = Math.min(width, height) * .86;
+    const { span, offsetY } = boardCamera(width, height, zoom);
     const scale = span * zoom / 2;
     const centerX = width / 2;
-    const centerY = height / 2 + (zoom - 1) * span * .42;
+    const centerY = height / 2 + offsetY;
     const cosine = Math.cos(angle), sine = Math.sin(angle);
     function project(x, y) {
       return [centerX + (x * cosine - y * sine) * scale,
@@ -204,7 +215,7 @@ function createCanvas2DRenderer(canvas, pipMap) {
       ctx.fillRect(-half, -half, 2 * half, 2 * half);
       ctx.strokeStyle = '#9b9589';
       ctx.strokeRect(-half, -half, 2 * half, 2 * half);
-      for (const pip of pipMap[die.value]) {
+      for (const pip of pipMap[die.value] ?? pipMap[1]) {
         circle((pip % 3 - 1) * half * .55, (Math.floor(pip / 3) - 1) * half * .55,
           half * .13, '#171717');
       }

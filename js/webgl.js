@@ -54,10 +54,10 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const span = Math.min(width, height) * .86;
+    const { span, offsetY } = boardCamera(width, height, zoom);
     gl.uniform2f(loc('viewport'), span / width, span / height);
     gl.uniform1f(loc('zoom'), zoom);
-    gl.uniform3f(loc('camera'), 0, -(zoom - 1) * span / height * .84, 0);
+    gl.uniform3f(loc('camera'), 0, -2 * offsetY / height, 0);
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);

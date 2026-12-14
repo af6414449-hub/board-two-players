@@ -1,5 +1,9 @@
 
-const hand=document.createElement('div');hand.id='playerHand';document.body.append(hand);const ph=document.createElement('div');ph.id='previewHand';inspect.append(ph);action.remove();window.selectedHand=null;
+const hand = document.createElement('div');
+hand.id = 'playerHand';
+document.body.append(hand);
+const ph = document.getElementById('previewHand');
+window.selectedHand = null;
 window.handFull=()=>hand.children.length>=30;
 let handVertical = false;
 
@@ -29,7 +33,28 @@ function handLayout() {
     card.classList.toggle('selected', card === window.selectedHand);
   });
 }
-window.refreshHand=()=>{handLayout();ph.replaceChildren();for(let c of hand.children){if(c.dataset.kind!=='resident'||c.dataset.ready!=='1')continue;let im=new Image();im.src=c.querySelector('img').src;im.classList.toggle('selected',c===window.selectedHand);im.onclick=()=>{window.selectedHand=window.selectedHand===c?null:c;window.refreshHand()};ph.append(im)}};
+window.refreshHand = () => {
+  handLayout();
+  const readyResidents = [...hand.children].filter(card => card.dataset.kind === 'resident' && card.dataset.ready === '1');
+  document.getElementById('noResidents').hidden = readyResidents.length > 0;
+  ph.replaceChildren(...readyResidents.map((card, index) => {
+    const preview = document.createElement('button');
+    preview.type = 'button';
+    preview.className = 'previewResidentCard';
+    preview.setAttribute('aria-label', `Жилец ${index + 1}`);
+    preview.setAttribute('aria-pressed', String(window.selectedHand === card));
+    const image = new Image();
+    image.alt = '';
+    image.src = card.querySelector('img').src;
+    preview.append(image);
+    preview.onclick = () => {
+      window.selectedHand = window.selectedHand === card ? null : card;
+      window.refreshHand();
+      ph.children[index]?.focus();
+    };
+    return preview;
+  }));
+};
 function placeHouse(c){if(c.dataset.ready!=='1')return;let row=activeRow();c.style.transform='';c.classList.remove('selected');row.append(c);c.style.left='';c.style.top='';let a=[...row.children];a.forEach((el,i)=>{let r=Math.floor(i/10),n=Math.min(10,a.length-r*10);el.style.left=((640-74-(n-1)*62)/2+i%10*62)+'px';el.style.top=(18+r*116)+'px';el.style.zIndex=i+1});if(window.selectedHand===c)window.selectedHand=null;window.refreshHand()}
 window.addHand = card => {
   hand.append(card);

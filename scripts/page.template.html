@@ -25,23 +25,56 @@
         status.querySelector('a').hidden = false;
       });
     </script>
-    <div id="playerBalance" aria-label="Баланс: 50 монет">
-      <img alt="" src="assets/balance-coin.png" style="width:26px;height:26px;object-fit:contain">
-      <span id="balanceValue">50</span>
-    </div>
     <canvas id="c"></canvas>
-    <button id="b" aria-label="Бросить кубик" title="Бросить кубик"></button>
+    <div id="turnHud" role="group" aria-label="Управление ходом">
+      <button id="allHousesButton" type="button" aria-controls="houseInspect" aria-expanded="false">
+        <span class="player-status">
+          <span id="activePlayerName">Красный</span>
+          <span id="playerBalance">
+            <img alt="" src="assets/balance-coin.png" width="17" height="17">
+            <span id="balanceValue">50</span>
+          </span>
+        </span>
+        <span class="cards-label">Карты <span class="cards-chevron" aria-hidden="true"></span></span>
+      </button>
+      <button id="b" type="button" aria-label="Бросить кубик" title="Бросить кубик"></button>
+      <button id="passTurn" type="button">Передать ход</button>
+    </div>
     <div id="houseDeck" role="button" tabindex="0" aria-label="Колода домов"><div class="stack"></div></div>
     <div id="houseRow"></div>
     <div id="greenHouseRow"></div>
     <div id="peopleDeck" role="button" tabindex="0" aria-label="Колода жильцов"><div class="stack"></div></div>
     <div id="peopleRow"></div>
-    <div id="houseInspect" hidden>
-      <img alt="Карточка дома">
-      <div id="inspectResidents"></div>
-    </div>
-    <button id="allHousesButton" aria-label="Все дома"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7M5 9v12h14V9M10 21v-7h4v7"/></svg></button>
-    <div id="allHouses" hidden><div id="allHousesGrid"></div></div>
+    <section id="houseInspect" aria-label="Карты игрока" hidden>
+      <header class="cards-header">
+        <div class="cards-tabs" role="group" aria-label="Разделы карт">
+          <button type="button" data-cards-tab="housesView" aria-controls="housesView" aria-pressed="true">Дома</button>
+          <button type="button" data-cards-tab="residentsView" aria-controls="residentsView" aria-pressed="false">Жильцы</button>
+          <button type="button" data-cards-tab="discardView" aria-controls="discardView" aria-pressed="false">Сброс</button>
+        </div>
+        <button id="closeCards" class="previewClose" type="button" aria-label="Закрыть карты">×</button>
+      </header>
+      <div class="cards-view" id="housesView">
+        <p id="noHouses">Пока нет домов</p>
+        <div id="unifiedGrid" aria-label="Дома игрока"></div>
+        <div id="sideDetail" hidden>
+          <img alt="Карточка дома">
+          <div id="inspectResidents" aria-label="Места для жильцов"></div>
+          <div id="houseNav">
+            <button type="button" aria-label="Предыдущий дом">‹</button><span></span>
+            <button type="button" aria-label="Следующий дом">›</button>
+          </div>
+        </div>
+      </div>
+      <div class="cards-view" id="residentsView" hidden>
+        <p id="noResidents">Пока нет жильцов в руке</p>
+        <div id="previewHand" aria-label="Жильцы в руке"></div>
+      </div>
+      <div class="cards-view discard-links" id="discardView" hidden>
+        <button id="openHouseDiscard" type="button">Сброшенные дома</button>
+        <button id="openResidentDiscard" type="button">Сброшенные жильцы</button>
+      </div>
+    </section>
     <!-- GAME_IMAGES -->
     <!-- GAME_SCRIPTS -->
   </body>

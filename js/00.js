@@ -6,6 +6,15 @@ const H = .052;
 const pipMap = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 
 const button=document.getElementById('b');
+const cardsButton = document.getElementById('allHousesButton');
+const playerName = document.getElementById('activePlayerName');
+const balanceValue = document.getElementById('balanceValue');
+function updatePlayerHud() {
+  const name = activePlayer ? 'Зелёный' : 'Красный';
+  playerName.textContent = name;
+  balanceValue.textContent = money;
+  cardsButton.setAttribute('aria-label', `Карты. ${name}. Баланс ${money}`);
+}
 const faceTransforms={1:'rotateY(0deg)',6:'rotateY(180deg)',3:'rotateY(90deg)',4:'rotateY(-90deg)',2:'rotateX(90deg)',5:'rotateX(-90deg)'};
 const faceAngles={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
 button.innerHTML='<div class="cube" aria-hidden="true">'+[1,6,3,4,2,5].map(n=>`<div class="face" style="transform:${faceTransforms[n]} translateZ(29px)"><svg viewBox="0 0 60 60">${pipMap[n].map(i=>`<circle cx="${12+(i%3)*18}" cy="${12+Math.floor(i/3)*18}" r="5" fill="#171717"/>`).join('')}</svg></div>`).join('')+'</div>';
@@ -48,8 +57,8 @@ async function advance(count){for(let i=0;i<count;i++){let start=cell;await anim
 const extraTexts=[['Заплати: ставка × 5','Заплати: ставка × 3','Заплати: ставка × 2','Получи: ставка × 2','Получи: ставка × 3','Получи: ставка × 5'],['Наводнение!','Пожар!','Ураган!','Ремонт!','Насекомые!','Грызуны!'],['Наследство! Один дом получи бесплатно','Наследство! Дома!','Наследство!','Налог!','Отдай городу дома!','Отдай городу один дом бесплатно'],['Арест мафиози!','Захват полицейских!','Захват жильцов!','Ограбление нашего банка!','Все ваши мафиози отправляются в тюрьму','За поимку мафиози премия']];
 function needsExtraRoll(b,e){return b===0||b===1||b===2&&e>=2&&e<=5||b===3&&e!==5;}
 function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' · сумма: '+(n*[5,3,2,2,3,5][e-1])+' монет';if(b===1)return (e<=3?'Сила: ':'Количество домов: ')+n;if(b===2){if(e===3)return 'Сумма: '+n*30+' монет';if(e===4)return 'Количество домов: '+n+' · налог: '+n*10+' монет';return 'Количество домов: '+n;}if(b===3){if(e===4||e===6)return 'Сумма: '+n*10+' монет';return 'Количество: '+n;}return '';}
-let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;document.getElementById("balanceValue").textContent=money;document.getElementById("playerBalance").setAttribute("aria-label","Баланс: "+money+" монет");}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
-button.addEventListener('click',async()=>{if(busy||switching||!result.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
+let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
+button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
 let pts=new Map(),g=null,last=0;function z(v){zoom=Math.max(MIN_BOARD_ZOOM,Math.min(MAX_BOARD_ZOOM,v))}function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g=pts.size===2?{pinch:true,d:dist(),z:zoom}:{x:e.clientX,y:e.clientY,a:angle,z:zoom}};c.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&g.pinch){z(g.z*dist()/g.d);return}if(!g||g.pinch)return;let dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?1:2;if(g.axis===1)angle=g.a-dx*.0062;else if(g.axis===2)z(g.z*Math.exp(-dy*.006))};function up(e){pts.delete(e.pointerId);if(g&&!g.axis&&!g.pinch){let t=performance.now();if(t-last<350){z(zoom>MIN_BOARD_ZOOM?MIN_BOARD_ZOOM:MAX_BOARD_ZOOM);last=0}else last=t}g=null;if(pts.size===1){let p=[...pts.values()][0];g={...p,a:angle,z:zoom,axis:2}}}c.onpointerup=e=>{let tap=g&&!g.axis&&!g.pinch&&pts.size===1;if(tap&&!result.hidden){result.hidden=true;button.disabled=busy;pts.delete(e.pointerId);g=null;last=0;return;}up(e)};c.onpointercancel=up;c.onwheel=e=>{e.preventDefault();z(zoom*Math.exp(-e.deltaY*.002))};
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
@@ -77,25 +86,130 @@ function deckFrame(){let corners=[[.815,-.32],[.815,-.02],[1.235,-.02],[1.235,-.
 let activeCard=null,handGesture=null;
 function focusHouseCard(i){let cards=[...rowEl.children];if(activeCard===cards[i])return;activeCard=cards[i];cards.forEach((el,j)=>{let d=j-i;el.style.transform=d===0?'translateY(-28px)':`translateX(${Math.sign(d)*Math.max(0,22-5*(Math.abs(d)-1))}px)`;el.style.zIndex=d===0?'100':''})}
 function clearHousePress(){for(let el of rowEl.children){el.style.transform='';el.style.zIndex=''}activeCard=null;handGesture=null}
-function bindHouseCard(card,img){card.addEventListener('pointerdown',e=>{if(houseBusy||handGesture)return;e.preventDefault();let cards=[...rowEl.children],i=cards.indexOf(card),step=cards.length>1?Math.abs(cards[1].offsetLeft-cards[0].offsetLeft):card.offsetWidth;handGesture={pid:e.pointerId,owner:card,x:e.clientX,y:e.clientY,i,step:Math.max(12,step)};card.setPointerCapture(e.pointerId);focusHouseCard(i)});card.addEventListener('pointermove',e=>{let g=handGesture;if(!g||g.owner!==card||g.pid!==e.pointerId)return;let i=Math.max(0,Math.min(rowEl.children.length-1,g.i+Math.round((e.clientX-g.x)/g.step)));if(g.y-e.clientY<45)focusHouseCard(i)});card.addEventListener('pointerup',e=>{let g=handGesture;if(!g||g.owner!==card||g.pid!==e.pointerId)return;let selected=activeCard,preview=g.y-e.clientY>=45;clearHousePress();if(!selected||!preview)return;let target=inspectEl.querySelector('img');target.src=selected.querySelector('img').src;window.currentHouse=selected;window.updateHouseNav?.();inspectEl.hidden=false;target.animate([{transform:'scale(.65)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:300,easing:'ease-out'})});for(let name of ['pointercancel','lostpointercapture'])card.addEventListener(name,e=>{if(handGesture?.owner===card&&handGesture.pid===e.pointerId)clearHousePress()})}
+function bindHouseCard(card,img){card.addEventListener('pointerdown',e=>{if(houseBusy||handGesture)return;e.preventDefault();let cards=[...rowEl.children],i=cards.indexOf(card),step=cards.length>1?Math.abs(cards[1].offsetLeft-cards[0].offsetLeft):card.offsetWidth;handGesture={pid:e.pointerId,owner:card,x:e.clientX,y:e.clientY,i,step:Math.max(12,step)};card.setPointerCapture(e.pointerId);focusHouseCard(i)});card.addEventListener('pointermove',e=>{let g=handGesture;if(!g||g.owner!==card||g.pid!==e.pointerId)return;let i=Math.max(0,Math.min(rowEl.children.length-1,g.i+Math.round((e.clientX-g.x)/g.step)));if(g.y-e.clientY<45)focusHouseCard(i)});card.addEventListener('pointerup',e=>{let g=handGesture;if(!g||g.owner!==card||g.pid!==e.pointerId)return;let selected=activeCard,preview=g.y-e.clientY>=45;clearHousePress();if(!selected||!preview)return;openUnified(selected);let target=inspectEl.querySelector('#sideDetail > img');target.animate([{transform:'scale(.65)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:300,easing:'ease-out'})});for(let name of ['pointercancel','lostpointercapture'])card.addEventListener(name,e=>{if(handGesture?.owner===card&&handGesture.pid===e.pointerId)clearHousePress()})}
 let housePage=0,houseBusy=false;function layoutHand(){let n=rowEl.children.length;if(!n)return;let avail=rowEl.clientWidth,w=Math.min(120,avail/5-4,innerHeight*.19/1.4);let step=n>1?Math.min(w+4,(avail-w)/(n-1)):w;rowEl.style.setProperty('--cardW',w+'px');rowEl.style.setProperty('--overlap',(step-w)+'px')}window.addEventListener('resize',layoutHand);async function dealHouses(){if(switching||houseBusy||housePage>=80||window.handFull())return;houseBusy=true;try{let newCards=[];for(let i=0;i<1;i++){let card=document.createElement('div');card.className='houseCard';card.style.visibility='hidden';let img=new Image();img.src=houseCards[housePage+i];img.alt='Карточка персонажа';let back=document.createElement('div');back.className='back';back.innerHTML=backArt;card.append(img,back);card.dataset.kind=deckEl.id==='houseDeck'?'house':'resident';window.addHand(card);newCards.push(card);}layoutHand();for(let i=0;i<newCards.length;i++){let card=newCards[i],r=card.getBoundingClientRect(),stack=deckEl.firstElementChild,top=stack.lastElementChild;let start=(top||deckEl).getBoundingClientRect();let dx=start.x+start.width/2-r.x-r.width/2,dy=start.y+start.height/2-r.y-r.height/2,scale=Math.max(.15,start.width/r.width);let layers=stack.children;let remaining=80-housePage-i-1;if(layers.length>Math.ceil(remaining/14))top.remove();if(!remaining)deckEl.hidden=true;card.style.visibility='visible';let animation=card.animate([{transform:`translate3d(${dx}px,${dy}px,0) rotateZ(${-angle*180/Math.PI}deg) rotateY(180deg) rotateX(38deg) scale(${scale})`},{transform:`translate3d(${dx*.5}px,${dy*.5-24}px,20px) rotateY(90deg) rotateX(19deg) scale(${(scale+1)/2})`,offset:.5},{transform:'translate3d(0,0,0) rotateY(0deg) rotateX(0deg) scale(1)'}],{duration:850,easing:'cubic-bezier(.42,0,.58,1)',fill:'both'});await animation.finished;animation.cancel();card.dataset.ready="1";window.refreshHand();}housePage++;}finally{houseBusy=false}}
 let deckTap=null;deckEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();deckTap={id:e.pointerId,x:e.clientX,y:e.clientY};deckEl.setPointerCapture(e.pointerId)});deckEl.addEventListener('pointerup',e=>{if(deckTap?.id===e.pointerId&&Math.hypot(e.clientX-deckTap.x,e.clientY-deckTap.y)<15)dealHouses();deckTap=null});deckEl.addEventListener('pointercancel',()=>deckTap=null);deckEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dealHouses()}});
 
 }
 function settleResident(house){if(switching||house.parentElement!==activeRow())return;let p=window.selectedHand; if(p?.dataset.kind!=='resident')return;if(!p||p.dataset.moving)return;house.residents??=[];if(house.residents.length>=4){house.animate([{filter:'brightness(1)'},{filter:'brightness(.65)'},{filter:'brightness(1)'}],{duration:350});return}p.dataset.moving='1';let src=p.querySelector('img').src;let strip=house.querySelector('.miniResidents');if(!strip){strip=document.createElement('div');strip.className='miniResidents';house.append(strip)}let mini=new Image();mini.src=src;mini.style.visibility='hidden';strip.append(mini);let a=p.getBoundingClientRect(),b=mini.getBoundingClientRect();p.animate([{transform:'none'},{transform:`translate(${b.x+b.width/2-a.x-a.width/2}px,${b.y+b.height/2-a.y-a.height/2}px) scale(${b.width/a.width})`}],{duration:450,easing:'ease-in-out',fill:'forwards'}).finished.then(()=>{house.residents.push(src);mini.style.visibility='visible';p.remove();window.selectedHand=null;window.refreshHand();if(!inspect.hidden)showDetail(house)})}
-const allHouses=document.getElementById('allHouses'),allGrid=document.getElementById('allHousesGrid'),inspect=document.getElementById('houseInspect');
-function activeRow(){return document.getElementById(activePlayer?"greenHouseRow":"houseRow")}const owned=()=>[...activeRow().children].filter(c=>c.style.visibility!=='hidden');
-const detailImage=inspect.querySelector('img'), residents=document.getElementById('inspectResidents');
-inspect.prepend(allGrid);allGrid.id='unifiedGrid';
-const nav=document.createElement('div');nav.id='houseNav';nav.innerHTML='<button aria-label="Предыдущий дом">‹</button><span></span><button aria-label="Следующий дом">›</button>';inspect.append(nav);const panel=document.createElement('div');panel.id='sideDetail';inspect.append(panel);panel.append(detailImage,residents,nav);const action=document.createElement('button');action.id='settleAction';action.textContent='Заселить жильца';panel.append(action);action.onclick=()=>{if(window.currentHouse&&pending()){inspect.hidden=true;settleResident(window.currentHouse)}};const [prev,next]=nav.querySelectorAll('button');
-const close=document.createElement('button');close.className='previewClose';close.textContent='×';close.setAttribute('aria-label','Закрыть');close.onclick=()=>{inspect.hidden=true;window.currentHouse=null};inspect.append(close);
-function pending(){return !!document.querySelector('#peopleRow .houseCard[data-ready="1"]')}
-function showDetail(card){let a=owned();window.currentHouse=card||a[0]||null;let i=a.indexOf(window.currentHouse);detailImage.hidden=i<0; if(i>=0)detailImage.src=a[i].querySelector('img').src;residents.replaceChildren(...Array.from({length:4},(_,j)=>{let slot=document.createElement('div');slot.className='residentSlot';let src=a[i]?.residents?.[j];if(src){let im=new Image();im.src=src;slot.append(im);slot.onclick=()=>{residents.querySelectorAll('.residentSlot').forEach(x=>x.classList.remove('picked'));slot.classList.add('picked')}}else slot.onclick=()=>{if(a[i]&&window.selectedHand?.dataset.kind==='resident')settleResident(a[i])};return slot}));[...allGrid.children].forEach((el,j)=>el.classList.toggle('chosen',j===i));window.updateHouseNav();window.refreshHand?.();inspect.hidden=false;}
-window.updateHouseNav=()=>{let a=owned(),i=a.indexOf(window.currentHouse);nav.querySelector('span').textContent=(i+1)+'/'+a.length;prev.disabled=i<=0;next.disabled=i<0||i>=a.length-1};
-function step(d){let a=owned(),i=a.indexOf(window.currentHouse);if(a[i+d])showDetail(a[i+d])}prev.onclick=()=>step(-1);next.onclick=()=>step(1);
-function openUnified(card){allGrid.replaceChildren();let a=owned();a.forEach((c,i)=>{let item=document.createElement('div');item.className='unifiedCard';item.style.zIndex=i+1;let im=new Image();im.src=c.querySelector('img').src;item.append(im);allGrid.append(item);item.onclick=()=>showDetail(c);});showDetail(card||a[0]);}
-document.getElementById('allHousesButton').onclick=()=>openUnified();
-let swipe=null;inspect.addEventListener('pointerdown',e=>{if(e.target.closest('#unifiedGrid,button,#previewHand,#inspectResidents'))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};inspect.setPointerCapture(e.pointerId)});inspect.addEventListener('pointerup',e=>{if(!swipe||swipe.id!==e.pointerId)return;let dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy))step(dx<0?1:-1)});inspect.addEventListener('pointercancel',()=>swipe=null);
+const inspect = document.getElementById('houseInspect');
+const allGrid = document.getElementById('unifiedGrid');
+const houseDetail = document.getElementById('sideDetail');
+const detailImage = houseDetail.querySelector('img');
+const residents = document.getElementById('inspectResidents');
+const nav = document.getElementById('houseNav');
+const close = document.getElementById('closeCards');
+const tabs = [...inspect.querySelectorAll('[data-cards-tab]')];
+const [prev, next] = nav.querySelectorAll('button');
+
+function activeRow() {
+  return document.getElementById(activePlayer ? 'greenHouseRow' : 'houseRow');
+}
+const owned = () => [...activeRow().children].filter(card => card.style.visibility !== 'hidden');
+
+function setCardsView(view) {
+  for (const tab of tabs) {
+    const selected = tab.dataset.cardsTab === view;
+    tab.setAttribute('aria-pressed', String(selected));
+    document.getElementById(tab.dataset.cardsTab).hidden = !selected;
+  }
+}
+
+function setCardsOpen(open) {
+  inspect.hidden = !open;
+  cardsButton.setAttribute('aria-expanded', String(open));
+}
+
+function closeCards() {
+  setCardsOpen(false);
+  window.currentHouse = null;
+  cardsButton.focus();
+}
+
+function showDetail(card) {
+  const houses = owned();
+  const house = houses.includes(card) ? card : houses[0] ?? null;
+  window.currentHouse = house;
+  houseDetail.hidden = !house;
+  document.getElementById('noHouses').hidden = !!house;
+  if (house) detailImage.src = house.querySelector('img').src;
+  residents.replaceChildren(...Array.from({ length: house ? 4 : 0 }, (_, index) => {
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = 'residentSlot';
+    const src = house.residents?.[index];
+    slot.setAttribute('aria-label', src ? `Жилец ${index + 1}` : `Заселить жильца на место ${index + 1}`);
+    if (src) {
+      const image = new Image();
+      image.alt = '';
+      image.src = src;
+      slot.append(image);
+      slot.onclick = () => {
+        residents.querySelector('.picked')?.classList.remove('picked');
+        slot.classList.add('picked');
+      };
+    } else {
+      slot.onclick = () => {
+        if (window.selectedHand?.dataset.kind === 'resident') settleResident(house);
+      };
+    }
+    return slot;
+  }));
+  [...allGrid.children].forEach((item, index) => {
+    const selected = houses[index] === house;
+    item.classList.toggle('chosen', selected);
+    item.setAttribute('aria-pressed', String(selected));
+  });
+  window.updateHouseNav();
+  window.refreshHand?.();
+  setCardsOpen(true);
+}
+
+window.updateHouseNav = () => {
+  const houses = owned();
+  const index = houses.indexOf(window.currentHouse);
+  nav.querySelector('span').textContent = (index + 1) + '/' + houses.length;
+  prev.disabled = index <= 0;
+  next.disabled = index < 0 || index >= houses.length - 1;
+};
+
+function step(direction) {
+  const houses = owned();
+  const index = houses.indexOf(window.currentHouse);
+  if (houses[index + direction]) showDetail(houses[index + direction]);
+}
+prev.onclick = () => step(-1);
+next.onclick = () => step(1);
+
+function openUnified(card) {
+  if (inspect.hidden || card) setCardsView('housesView');
+  allGrid.replaceChildren(...owned().map((house, index) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'unifiedCard';
+    item.setAttribute('aria-label', `Дом ${index + 1}`);
+    const image = new Image();
+    image.alt = '';
+    image.src = house.querySelector('img').src;
+    item.append(image);
+    item.onclick = () => showDetail(house);
+    return item;
+  }));
+  showDetail(card ?? window.currentHouse);
+}
+
+cardsButton.onclick = () => {
+  if (busy || switching) return;
+  if (inspect.hidden) {
+    openUnified();
+    tabs[0].focus();
+  } else closeCards();
+};
+close.onclick = closeCards;
+for (const tab of tabs) tab.onclick = () => setCardsView(tab.dataset.cardsTab);
+inspect.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeCards();
+});
 
 startBoardScene(c, { H, pipMap }, () => ({
   angle, zoom, activePlayer, die,

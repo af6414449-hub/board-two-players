@@ -1,4 +1,65 @@
 
-const pass=document.createElement('button');pass.id='passTurn';pass.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 .1 8M20 3v5h-5"/></svg>';document.body.append(pass);function updateTurnUI(){let color=activePlayer?'#23834b':'#a52c35';pass.style.color=color;document.getElementById('playerBalance').style.borderColor=color;pass.title=activePlayer?'Передать ход красному':'Передать ход зелёному';pass.setAttribute('aria-label',pass.title);document.getElementById('balanceValue').textContent=money;document.getElementById('playerBalance').setAttribute('aria-label',(activePlayer?'Зелёный':'Красный')+' · Баланс: '+money);for(let i=0;i<2;i++){let row=document.getElementById(i?'greenHouseRow':'houseRow');row.inert=i!==activePlayer;}}
-function canPass(){return !busy&&!switching&&inspect.hidden&&discardUI.hidden&&![...activeRow().children,...hand.children].some(c=>c.dataset.ready!=='1'||c.dataset.moving)}
-pass.onclick=async()=>{if(!canPass())return;switching=true;pass.disabled=true;button.disabled=true;result.hidden=true;let old=players[activePlayer];Object.assign(old,{cell,atGame,branch,positionOverride,money,face:buttonValue,hand:[...hand.children]});hand.replaceChildren();window.selectedHand=null;window.currentHouse=null;discardHand=null;activePlayer=1-activePlayer;let next=players[activePlayer];({cell,atGame,branch,positionOverride,money}=next);lift=0;die=null;hand.replaceChildren(...next.hand);window.refreshHand();showFace(next.face);updateTurnUI();let from=angle,target=activePlayer?0:Math.PI,delta=Math.atan2(Math.sin(target-from),Math.cos(target-from));try{await anim(650,p=>{angle=from+delta*(p*p*(3-2*p))})}finally{switching=false;button.disabled=false;pass.disabled=false}};updateTurnUI();function passFrame(){pass.disabled=!canPass();requestAnimationFrame(passFrame)}passFrame();
+const pass = document.getElementById('passTurn');
+
+function updateTurnUI() {
+  pass.setAttribute('aria-label', activePlayer ? 'Передать ход красному' : 'Передать ход зелёному');
+  updatePlayerHud();
+  for (let player = 0; player < players.length; player++) {
+    document.getElementById(player ? 'greenHouseRow' : 'houseRow').inert = player !== activePlayer;
+  }
+}
+
+function canPass() {
+  return !busy && !switching && inspect.hidden && discardUI.hidden &&
+    ![...activeRow().children, ...hand.children].some(card => card.dataset.ready !== '1' || card.dataset.moving);
+}
+
+pass.onclick = async () => {
+  if (!canPass()) return;
+  switching = true;
+  syncTurnControls();
+  result.hidden = true;
+
+  const old = players[activePlayer];
+  Object.assign(old, { cell, atGame, branch, positionOverride, money, face: buttonValue, hand: [...hand.children] });
+  hand.replaceChildren();
+  window.selectedHand = null;
+  window.currentHouse = null;
+  discardHand = null;
+
+  activePlayer = 1 - activePlayer;
+  const next = players[activePlayer];
+  ({ cell, atGame, branch, positionOverride, money } = next);
+  lift = 0;
+  die = null;
+  hand.replaceChildren(...next.hand);
+  window.refreshHand();
+  showFace(next.face);
+  updateTurnUI();
+
+  const from = angle, target = activePlayer ? 0 : Math.PI;
+  const delta = Math.atan2(Math.sin(target - from), Math.cos(target - from));
+  try {
+    await anim(650, progress => { angle = from + delta * (progress * progress * (3 - 2 * progress)); });
+  } finally {
+    switching = false;
+    syncTurnControls();
+  }
+};
+
+function setControlDisabled(control, disabled) {
+  if (control.disabled !== disabled) control.disabled = disabled;
+}
+
+function syncTurnControls() {
+  setControlDisabled(pass, !canPass());
+  setControlDisabled(button, busy || switching || !result.hidden || !inspect.hidden || !discardUI.hidden);
+  setControlDisabled(cardsButton, busy || switching || !discardUI.hidden);
+}
+
+updateTurnUI();
+function turnFrame() {
+  syncTurnControls();
+  requestAnimationFrame(turnFrame);
+}
+turnFrame();

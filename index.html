@@ -1355,56 +1355,74 @@ function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' ·
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
 const boardPointers = new Set();
+const MAGNIFIER_HOLD_MS = 280;
 let boardDrag = null;
 let magnifierPoint = null;
+let magnifierTimer;
 
 function boardPointerPoint(event) {
   return { x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
 }
 
-c.onpointerenter = event => {
-  if (event.pointerType !== 'touch' && event.buttons === 0) magnifierPoint = boardPointerPoint(event);
-};
-c.onpointerleave = () => { magnifierPoint = null; };
-window.addEventListener('blur', () => { magnifierPoint = null; });
+function canShowBoardMagnifier() {
+  return result.hidden && inspect.hidden && discardUI.hidden && !switching;
+}
+
+function stopBoardMagnifier() {
+  clearTimeout(magnifierTimer);
+  magnifierPoint = null;
+}
+
+window.addEventListener('blur', () => {
+  boardPointers.clear();
+  boardDrag = null;
+  stopBoardMagnifier();
+});
 
 c.onpointerdown = event => {
   if (event.button !== 0) return;
   c.setPointerCapture(event.pointerId);
   boardPointers.add(event.pointerId);
+  stopBoardMagnifier();
   const point = boardPointerPoint(event);
-  boardDrag = boardPointers.size === 1 ? { ...point, angle, pointerId: event.pointerId } : null;
-  magnifierPoint = boardDrag && point.touch ? point : null;
+  boardDrag = boardPointers.size === 1 ? { start: point, point, angle, pointerId: event.pointerId } : null;
+  if (boardDrag && canShowBoardMagnifier()) {
+    magnifierTimer = setTimeout(() => {
+      if (canShowBoardMagnifier()) magnifierPoint = boardDrag.point;
+    }, MAGNIFIER_HOLD_MS);
+  }
 };
 
 c.onpointermove = event => {
+  if (boardDrag?.pointerId !== event.pointerId) return;
   const point = boardPointerPoint(event);
-  if (!point.touch && event.buttons === 0 && !boardPointers.size) {
+  boardDrag.point = point;
+  if (magnifierPoint) {
     magnifierPoint = point;
     return;
   }
-  if (boardDrag?.pointerId !== event.pointerId) return;
-  const dx = point.x - boardDrag.x, dy = point.y - boardDrag.y;
+  const dx = point.x - boardDrag.start.x, dy = point.y - boardDrag.start.y;
   if (!boardDrag.axis && Math.hypot(dx, dy) > 8) {
     boardDrag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    magnifierPoint = null;
+    stopBoardMagnifier();
   }
   if (boardDrag.axis === 'x') angle = boardDrag.angle - dx * .0062;
-  else if (!boardDrag.axis && point.touch) magnifierPoint = point;
 };
 
 function endBoardPointer(event, allowTap) {
   if (!boardPointers.delete(event.pointerId)) return;
-  if (allowTap && boardDrag?.pointerId === event.pointerId && !boardDrag.axis && !result.hidden) {
+  if (allowTap && boardDrag?.pointerId === event.pointerId && !boardDrag.axis && !magnifierPoint && !result.hidden) {
     result.hidden = true;
     button.disabled = busy;
   }
   boardDrag = null;
-  magnifierPoint = null;
+  stopBoardMagnifier();
 }
 
 c.onpointerup = event => endBoardPointer(event, true);
 c.onpointercancel = event => endBoardPointer(event, false);
+c.onlostpointercapture = event => endBoardPointer(event, false);
+c.oncontextmenu = event => { if (magnifierPoint?.touch) event.preventDefault(); };
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
 const deckEl=document.getElementById('houseDeck'), rowEl=document.getElementById('houseRow'), inspectEl=document.getElementById('houseInspect');
@@ -1574,7 +1592,7 @@ inspect.addEventListener('keydown', event => {
 
 startBoardScene(c, { H, pipMap }, () => ({
   angle, activePlayer, die,
-  magnifierPoint: result.hidden && inspect.hidden && discardUI.hidden && !switching ? magnifierPoint : null,
+  magnifierPoint: canShowBoardMagnifier() ? magnifierPoint : null,
   pawns: [...playerColors, [.95, .72, .035], [.035, .55, .88]].map((color, player) => {
     const [x, y] = pawnPosition(player);
     return { x, y, height: player === activePlayer ? lift : 0, color };

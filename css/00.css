@@ -33,3 +33,21 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
 #sceneProgress[hidden] { display: none; }
 .sceneReady #sceneStatus { display: none; }
 #scene3d { position: fixed; inset: 0; pointer-events: none; }
+#c { position: relative; }
+#sceneGround {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #c5aa85;
+  pointer-events: none;
+}
+#sceneGround .scenePlane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--plane-size);
+  height: var(--plane-size);
+  transform-origin: 0 0;
+}
+#sceneGround .sceneBoardPlane { box-shadow: 0 0 0 3px #665645; }

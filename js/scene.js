@@ -11,6 +11,72 @@ function boardCamera(width, height, zoom) {
   return { span, offsetY, fraction };
 }
 
+function boardProjection(width, height, zoom, angle) {
+  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
+  const scale = span * zoom / 2;
+  const tilt = .663225 * (1 - fraction);
+  const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
+  const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
+  const centerX = width / 2, centerY = height / 2 + offsetY;
+
+  function homogeneous(x, y, z) {
+    const rotatedX = x * cosAngle - y * sinAngle;
+    const rotatedY = x * sinAngle + y * cosAngle;
+    const tiltedY = rotatedY * cosTilt + z * sinTilt;
+    const depth = -rotatedY * sinTilt + z * cosTilt;
+    const w = 1 - depth * (1 - fraction) / 5;
+    return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w];
+  }
+
+  function point(x, y, z = 0) {
+    const [screenX, screenY, w] = homogeneous(x, y, z);
+    return { x: screenX / w, y: screenY / w, scale: scale / w };
+  }
+
+  function plane(halfWidth, halfHeight, z, size) {
+    // The projected corners use the same divisor as pieces and DOM controls.
+    const origin = homogeneous(-halfWidth, halfHeight, z);
+    const right = homogeneous(halfWidth, halfHeight, z);
+    const bottom = homogeneous(-halfWidth, -halfHeight, z);
+    const dx = right.map((value, i) => (value - origin[i]) / size);
+    const dy = bottom.map((value, i) => (value - origin[i]) / size);
+    return `matrix3d(${[dx[0], dx[1], 0, dx[2], dy[0], dy[1], 0, dy[2],
+      0, 0, 1, 0, origin[0], origin[1], 0, origin[2]].join(',')})`;
+  }
+
+  return { point, plane };
+}
+
+function paintBoardRug(ctx, size, fibers) {
+  ctx.save();
+  ctx.scale(size / 1024, size / 1024);
+  const patches = [
+    [0, 0, 1024, 1024, '#778d9e'], [22, 22, 980, 980, '#b8b8ae'],
+    [37, 37, 950, 950, '#a3aeb5'], [65, 80, 330, 240, '#8196a7'],
+    [420, 65, 530, 155, '#c0c1b8'], [680, 250, 265, 430, '#8293a1'],
+    [80, 365, 260, 550, '#b7b7ad'], [365, 690, 570, 250, '#8e9da8'],
+    [360, 270, 300, 390, '#aab5bc'],
+  ];
+  ctx.strokeStyle = '#d0cec1';
+  ctx.lineWidth = 5;
+  patches.forEach(([x, y, width, height, color], index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+    if (index >= 3) ctx.strokeRect(x, y, width, height);
+  });
+  let seed = 1207;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < fibers; i++) {
+    const x = rand() * 1024, y = rand() * 1024;
+    ctx.fillStyle = rand() < .5 ? 'rgba(255,255,255,.09)' : 'rgba(30,40,50,.09)';
+    ctx.fillRect(x, y, 1, 2 + rand() * 3);
+  }
+  ctx.restore();
+}
+
 function loadBoardImage(url) {
   const image = new Image();
   image.fetchPriority = 'low';
@@ -138,13 +204,25 @@ async function startBoardScene(canvas, dice, readFrame) {
 }
 
 function createCanvas2DRenderer(canvas, pipMap) {
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
+
+  const planeSize = 512;
+  const ground = document.createElement('div');
+  ground.id = 'sceneGround';
+  ground.style.setProperty('--plane-size', `${planeSize}px`);
+  ground.setAttribute('aria-hidden', 'true');
+  const rug = document.createElement('canvas');
+  rug.width = rug.height = planeSize;
+  rug.className = 'scenePlane';
+  paintBoardRug(rug.getContext('2d'), planeSize, 5000);
+  ground.append(rug);
+  canvas.before(ground);
 
   const coins = [[0, 0], [.14, .015], [-.13, .045], [.055, .145],
     [-.075, -.13], [.13, -.13], [-.19, -.10], [-.09, .19],
     [.20, .15], [.01, -.25], [-.24, .08], [.25, -.03]];
-  let previousState, previousImage;
+  let previousState, previousCamera, previousImage, projection;
 
   function circle(x, y, radius, fill, stroke) {
     ctx.beginPath();
@@ -159,57 +237,52 @@ function createCanvas2DRenderer(canvas, pipMap) {
 
   return function drawScene({ angle, zoom, pawns, activePlayer, die, boardImage }) {
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, activePlayer,
+    const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
+    const cameraState = [viewWidth, viewHeight, angle, zoom].join(',');
+    const state = [width, height, cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
     if (state === previousState && boardImage === previousImage) return;
     previousState = state;
-    previousImage = boardImage;
-
-    const { span, offsetY } = boardCamera(width, height, zoom);
-    const scale = span * zoom / 2;
-    const centerX = width / 2;
-    const centerY = height / 2 + offsetY;
-    const cosine = Math.cos(angle), sine = Math.sin(angle);
-    function project(x, y) {
-      return [centerX + (x * cosine - y * sine) * scale,
-        centerY - (x * sine + y * cosine) * scale];
+    if (cameraState !== previousCamera || boardImage !== previousImage) {
+      if (boardImage !== previousImage) {
+        boardImage.classList.add('scenePlane', 'sceneBoardPlane');
+        boardImage.hidden = false;
+        if (previousImage) previousImage.replaceWith(boardImage);
+        else ground.append(boardImage);
+        previousImage = boardImage;
+      }
+      projection = boardProjection(viewWidth, viewHeight, zoom, angle);
+      rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
+      boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
+      previousCamera = cameraState;
     }
 
-    ctx.fillStyle = '#c5aa85';
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.rotate(-angle);
-    ctx.fillStyle = '#8196a7';
-    ctx.fillRect(-2.12 * scale, -2.48 * scale, 4.24 * scale, 4.96 * scale);
-    ctx.fillStyle = '#665645';
-    ctx.fillRect(-1.015 * scale, -1.015 * scale, 2.03 * scale, 2.03 * scale);
-    ctx.drawImage(boardImage, -scale, -scale, scale * 2, scale * 2);
-    ctx.restore();
-
-    ctx.lineWidth = Math.max(1, scale * .0035);
+    ctx.setTransform(width / viewWidth, 0, 0, height / viewHeight, 0, 0);
+    ctx.clearRect(0, 0, viewWidth, viewHeight);
     for (const [x, y] of coins) {
-      const [px, py] = project(x, y);
+      const { x: px, y: py, scale } = projection.point(x, y, .012);
+      ctx.lineWidth = Math.max(1, scale * .0035);
       circle(px, py, scale * .060, '#eabf43', '#956414');
       circle(px, py, scale * .045, '#f7d45e', '#d2a52c');
     }
 
     pawns.forEach(({ x, y, height, color }, player) => {
-      const [px, py] = project(x, y);
-      const radius = scale * .024;
-      const top = py - height * scale * .9;
+      const base = projection.point(x, y);
+      const raised = projection.point(x, y, height);
+      const radius = raised.scale * .024;
+      const top = raised.y - height * raised.scale * .45;
       const rgb = color.map(channel => Math.round(channel * 255)).join(', ');
-      circle(px + radius * .15, py + radius * .2, radius, '#0004');
-      circle(px, top, radius, `rgb(${rgb})`, player === activePlayer ? '#fff' : '#0009');
-      circle(px - radius * .24, top - radius * .22, radius * .26, '#fff7');
+      circle(base.x + radius * .15, base.y + radius * .2, radius, '#0004');
+      circle(raised.x, top, radius, `rgb(${rgb})`, player === activePlayer ? '#fff' : '#0009');
+      circle(raised.x - radius * .24, top - radius * .22, radius * .26, '#fff7');
     });
 
     if (die) {
-      const [x, y] = project(die.x, die.y);
+      const { x, y, scale } = projection.point(die.x, die.y, die.z);
       const half = scale * .048;
       ctx.save();
-      ctx.translate(x, y - die.z * scale * .65);
+      ctx.translate(x, y - die.z * scale * .25);
       ctx.rotate(die.r - angle);
       ctx.fillStyle = '#f9f6ec';
       ctx.fillRect(-half, -half, 2 * half, 2 * half);

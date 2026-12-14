@@ -42,6 +42,24 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
 #sceneProgress[hidden] { display: none; }
 .sceneReady #sceneStatus { display: none; }
 #scene3d { position: fixed; inset: 0; pointer-events: none; }
+#c { position: relative; }
+#sceneGround {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #c5aa85;
+  pointer-events: none;
+}
+#sceneGround .scenePlane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--plane-size);
+  height: var(--plane-size);
+  transform-origin: 0 0;
+}
+#sceneGround .sceneBoardPlane { box-shadow: 0 0 0 3px #665645; }
 #houseDeck{position:fixed;z-index:5;transform-origin:center;touch-action:manipulation;cursor:pointer;perspective:500px;outline:none}#houseDeck .stack{width:100%;height:100%;position:relative;transform-style:preserve-3d} .back{background:#e8e4d6;border:1px solid #82775d;border-radius:5px;box-shadow:inset 0 0 0 3px #f8f6ed;display:grid;place-items:center;box-sizing:border-box}.back svg{width:70%;height:70%}#houseDeck .back{position:absolute;inset:0}:is(#houseRow,#greenHouseRow){position:fixed;z-index:8;bottom:112px;left:8px;right:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;perspective:900px;pointer-events:none}:is(#houseRow,#greenHouseRow) .houseCard{position:relative;aspect-ratio:5/7;transform-style:preserve-3d;pointer-events:auto;cursor:pointer;min-width:0} .houseCard img,.houseCard .back{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;backface-visibility:hidden;box-shadow:0 3px 8px #0003}.houseCard img{object-fit:contain;background:white}.houseCard .back{transform:rotateY(180deg)}#houseInspect{position:fixed;inset:0;z-index:30;background:#0006;display:grid;place-items:center;touch-action:none}#houseInspect[hidden]{display:none}#houseInspect img{max-width:92vw;max-height:90dvh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px #0005}:is(#houseRow,#greenHouseRow){bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:0;align-items:end}:is(#houseRow,#greenHouseRow) .houseCard{flex:0 0 var(--cardW);width:var(--cardW);margin-left:var(--overlap,0px)}:is(#houseRow,#greenHouseRow) .houseCard:first-child{margin-left:0}.back{background:#efefef;border-color:#aaa;overflow:hidden}.back .backImage,.houseCard .back .backImage{position:static;width:100%;height:100%;object-fit:fill;border-radius:4px;box-shadow:none;backface-visibility:visible}#houseDeck[hidden]{display:none} :is(#houseRow,#greenHouseRow) .houseCard{transition:transform 240ms cubic-bezier(.2,.7,.25,1);touch-action:none;user-select:none}:is(#houseRow,#greenHouseRow) .houseCard img{pointer-events:none} *{-webkit-tap-highlight-color:transparent}:is(#houseRow,#greenHouseRow) .houseCard:focus{outline:none}:is(#houseRow,#greenHouseRow) .houseCard{outline:none}
 #playerBalance{position:fixed;top:auto;left:auto;right:70px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 12px);background:#fff;border-radius:12px;padding:5px 9px;z-index:11;display:flex;align-items:center;gap:8px;font:700 28px system-ui;color:#222;pointer-events:none;font-variant-numeric:tabular-nums}#playerBalance svg{width:34px;height:34px;flex:none}#msg{top:68px}
 #peopleDeck{position:fixed;z-index:5;transform-origin:center;touch-action:manipulation;cursor:pointer;perspective:500px;outline:none}#peopleDeck .stack{width:100%;height:100%;position:relative;transform-style:preserve-3d} .back{background:#e8e4d6;border:1px solid #82775d;border-radius:5px;box-shadow:inset 0 0 0 3px #f8f6ed;display:grid;place-items:center;box-sizing:border-box}.back svg{width:70%;height:70%}#peopleDeck .back{position:absolute;inset:0}#peopleRow{position:fixed;z-index:8;bottom:112px;left:8px;right:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;perspective:900px;pointer-events:none}#peopleRow .houseCard{position:relative;aspect-ratio:5/7;transform-style:preserve-3d;pointer-events:auto;cursor:pointer;min-width:0} .houseCard img,.houseCard .back{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;backface-visibility:hidden;box-shadow:0 3px 8px #0003}.houseCard img{object-fit:contain;background:white}.houseCard .back{transform:rotateY(180deg)}#houseInspect{position:fixed;inset:0;z-index:30;background:#0006;display:grid;place-items:center;touch-action:none}#houseInspect[hidden]{display:none}#houseInspect img{max-width:92vw;max-height:90dvh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px #0005}#peopleRow{bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:0;align-items:end}#peopleRow .houseCard{flex:0 0 var(--cardW);width:var(--cardW);margin-left:var(--overlap,0px)}#peopleRow .houseCard:first-child{margin-left:0}.back{background:#efefef;border-color:#aaa;overflow:hidden}.back .backImage,.houseCard .back .backImage{position:static;width:100%;height:100%;object-fit:fill;border-radius:4px;box-shadow:none;backface-visibility:visible}#peopleDeck[hidden]{display:none} #peopleRow .houseCard{transition:transform 240ms cubic-bezier(.2,.7,.25,1);touch-action:none;user-select:none}#peopleRow .houseCard img{pointer-events:none} *{-webkit-tap-highlight-color:transparent}#peopleRow .houseCard:focus{outline:none}#peopleRow .houseCard{outline:none}#peopleRow{bottom:calc(max(8px,env(safe-area-inset-bottom)) + min(168px, 26.6vw, 19vh) + 10px)}#peopleDeck .back{background:#e8e4d6}
@@ -307,7 +325,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }) {
   function roomTexture(w,h,paint){let cv=document.createElement('canvas');cv.width=w;cv.height=h;let ctx=cv.getContext('2d');paint(ctx,w,h);let t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t;}
   let roomSeed=920;function roomRand(){roomSeed=(Math.imul(roomSeed,1664525)+1013904223)>>>0;return roomSeed/4294967296;}
   const floorTex=roomTexture(2048,2048,(g,w,h)=>{g.fillStyle='#c5aa85';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=74){for(let x=-((y/74%3)*210);x<w;x+=630){let a=roomRand()*18;g.fillStyle=`rgb(${194+a},${166+a},${129+a})`;g.fillRect(x,y,629,73);g.strokeStyle='rgba(100,70,42,.16)';g.strokeRect(x,y,630,74);for(let j=0;j<35;j++){let yy=y+roomRand()*73;g.strokeStyle='rgba(110,75,40,.055)';g.beginPath();g.moveTo(x,yy);g.bezierCurveTo(x+200,yy+3,x+400,yy-3,x+630,yy);g.stroke();}}}});
-  const rugTex=roomTexture(1024,1024,(g,w,h)=>{g.fillStyle='#a5adb0';g.fillRect(0,0,w,h);g.fillStyle='#778d9e';g.fillRect(0,0,w,h);g.fillStyle='#b8b8ae';g.fillRect(22,22,980,980);g.fillStyle='#a3aeb5';g.fillRect(37,37,950,950);for(let [x,y,a,b,c] of [[65,80,330,240,'#8196a7'],[420,65,530,155,'#c0c1b8'],[680,250,265,430,'#8293a1'],[80,365,260,550,'#b7b7ad'],[365,690,570,250,'#8e9da8'],[360,270,300,390,'#aab5bc']]){g.fillStyle=c;g.fillRect(x,y,a,b);g.strokeStyle='#d0cec1';g.lineWidth=5;g.strokeRect(x,y,a,b);}for(let i=0;i<180000;i++){let x=roomRand()*w,y=roomRand()*h;g.fillStyle=roomRand()<.5?'rgba(255,255,255,.09)':'rgba(30,40,50,.09)';g.fillRect(x,y,1,2+roomRand()*3);}});
+  const rugTex = roomTexture(1024, 1024, (ctx, size) => paintBoardRug(ctx, size, 180000));
   const roomFloor=plane(6,-.085),rug=surface((u,v)=>[(u*2-1)*2.12,(1-v*2)*2.48,-.027,0,0,1,u,v],1,1);
   function drawRoom(m){gl.bindTexture(gl.TEXTURE_2D,floorTex);draw(roomFloor,m,[1,1,1],1);gl.bindTexture(gl.TEXTURE_2D,rugTex);draw(rug,m,[1,1,1],1);}
 
@@ -360,6 +378,72 @@ function boardCamera(width, height, zoom) {
   // At close zoom, aim farther from the center to follow the outer sectors.
   const offsetY = span * (zoom - MIN_BOARD_ZOOM) * (.42 + .24 * fraction ** 2);
   return { span, offsetY, fraction };
+}
+
+function boardProjection(width, height, zoom, angle) {
+  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
+  const scale = span * zoom / 2;
+  const tilt = .663225 * (1 - fraction);
+  const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
+  const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
+  const centerX = width / 2, centerY = height / 2 + offsetY;
+
+  function homogeneous(x, y, z) {
+    const rotatedX = x * cosAngle - y * sinAngle;
+    const rotatedY = x * sinAngle + y * cosAngle;
+    const tiltedY = rotatedY * cosTilt + z * sinTilt;
+    const depth = -rotatedY * sinTilt + z * cosTilt;
+    const w = 1 - depth * (1 - fraction) / 5;
+    return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w];
+  }
+
+  function point(x, y, z = 0) {
+    const [screenX, screenY, w] = homogeneous(x, y, z);
+    return { x: screenX / w, y: screenY / w, scale: scale / w };
+  }
+
+  function plane(halfWidth, halfHeight, z, size) {
+    // The projected corners use the same divisor as pieces and DOM controls.
+    const origin = homogeneous(-halfWidth, halfHeight, z);
+    const right = homogeneous(halfWidth, halfHeight, z);
+    const bottom = homogeneous(-halfWidth, -halfHeight, z);
+    const dx = right.map((value, i) => (value - origin[i]) / size);
+    const dy = bottom.map((value, i) => (value - origin[i]) / size);
+    return `matrix3d(${[dx[0], dx[1], 0, dx[2], dy[0], dy[1], 0, dy[2],
+      0, 0, 1, 0, origin[0], origin[1], 0, origin[2]].join(',')})`;
+  }
+
+  return { point, plane };
+}
+
+function paintBoardRug(ctx, size, fibers) {
+  ctx.save();
+  ctx.scale(size / 1024, size / 1024);
+  const patches = [
+    [0, 0, 1024, 1024, '#778d9e'], [22, 22, 980, 980, '#b8b8ae'],
+    [37, 37, 950, 950, '#a3aeb5'], [65, 80, 330, 240, '#8196a7'],
+    [420, 65, 530, 155, '#c0c1b8'], [680, 250, 265, 430, '#8293a1'],
+    [80, 365, 260, 550, '#b7b7ad'], [365, 690, 570, 250, '#8e9da8'],
+    [360, 270, 300, 390, '#aab5bc'],
+  ];
+  ctx.strokeStyle = '#d0cec1';
+  ctx.lineWidth = 5;
+  patches.forEach(([x, y, width, height, color], index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+    if (index >= 3) ctx.strokeRect(x, y, width, height);
+  });
+  let seed = 1207;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < fibers; i++) {
+    const x = rand() * 1024, y = rand() * 1024;
+    ctx.fillStyle = rand() < .5 ? 'rgba(255,255,255,.09)' : 'rgba(30,40,50,.09)';
+    ctx.fillRect(x, y, 1, 2 + rand() * 3);
+  }
+  ctx.restore();
 }
 
 function loadBoardImage(url) {
@@ -489,13 +573,25 @@ async function startBoardScene(canvas, dice, readFrame) {
 }
 
 function createCanvas2DRenderer(canvas, pipMap) {
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
+
+  const planeSize = 512;
+  const ground = document.createElement('div');
+  ground.id = 'sceneGround';
+  ground.style.setProperty('--plane-size', `${planeSize}px`);
+  ground.setAttribute('aria-hidden', 'true');
+  const rug = document.createElement('canvas');
+  rug.width = rug.height = planeSize;
+  rug.className = 'scenePlane';
+  paintBoardRug(rug.getContext('2d'), planeSize, 5000);
+  ground.append(rug);
+  canvas.before(ground);
 
   const coins = [[0, 0], [.14, .015], [-.13, .045], [.055, .145],
     [-.075, -.13], [.13, -.13], [-.19, -.10], [-.09, .19],
     [.20, .15], [.01, -.25], [-.24, .08], [.25, -.03]];
-  let previousState, previousImage;
+  let previousState, previousCamera, previousImage, projection;
 
   function circle(x, y, radius, fill, stroke) {
     ctx.beginPath();
@@ -510,57 +606,52 @@ function createCanvas2DRenderer(canvas, pipMap) {
 
   return function drawScene({ angle, zoom, pawns, activePlayer, die, boardImage }) {
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, activePlayer,
+    const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
+    const cameraState = [viewWidth, viewHeight, angle, zoom].join(',');
+    const state = [width, height, cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
     if (state === previousState && boardImage === previousImage) return;
     previousState = state;
-    previousImage = boardImage;
-
-    const { span, offsetY } = boardCamera(width, height, zoom);
-    const scale = span * zoom / 2;
-    const centerX = width / 2;
-    const centerY = height / 2 + offsetY;
-    const cosine = Math.cos(angle), sine = Math.sin(angle);
-    function project(x, y) {
-      return [centerX + (x * cosine - y * sine) * scale,
-        centerY - (x * sine + y * cosine) * scale];
+    if (cameraState !== previousCamera || boardImage !== previousImage) {
+      if (boardImage !== previousImage) {
+        boardImage.classList.add('scenePlane', 'sceneBoardPlane');
+        boardImage.hidden = false;
+        if (previousImage) previousImage.replaceWith(boardImage);
+        else ground.append(boardImage);
+        previousImage = boardImage;
+      }
+      projection = boardProjection(viewWidth, viewHeight, zoom, angle);
+      rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
+      boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
+      previousCamera = cameraState;
     }
 
-    ctx.fillStyle = '#c5aa85';
-    ctx.fillRect(0, 0, width, height);
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.rotate(-angle);
-    ctx.fillStyle = '#8196a7';
-    ctx.fillRect(-2.12 * scale, -2.48 * scale, 4.24 * scale, 4.96 * scale);
-    ctx.fillStyle = '#665645';
-    ctx.fillRect(-1.015 * scale, -1.015 * scale, 2.03 * scale, 2.03 * scale);
-    ctx.drawImage(boardImage, -scale, -scale, scale * 2, scale * 2);
-    ctx.restore();
-
-    ctx.lineWidth = Math.max(1, scale * .0035);
+    ctx.setTransform(width / viewWidth, 0, 0, height / viewHeight, 0, 0);
+    ctx.clearRect(0, 0, viewWidth, viewHeight);
     for (const [x, y] of coins) {
-      const [px, py] = project(x, y);
+      const { x: px, y: py, scale } = projection.point(x, y, .012);
+      ctx.lineWidth = Math.max(1, scale * .0035);
       circle(px, py, scale * .060, '#eabf43', '#956414');
       circle(px, py, scale * .045, '#f7d45e', '#d2a52c');
     }
 
     pawns.forEach(({ x, y, height, color }, player) => {
-      const [px, py] = project(x, y);
-      const radius = scale * .024;
-      const top = py - height * scale * .9;
+      const base = projection.point(x, y);
+      const raised = projection.point(x, y, height);
+      const radius = raised.scale * .024;
+      const top = raised.y - height * raised.scale * .45;
       const rgb = color.map(channel => Math.round(channel * 255)).join(', ');
-      circle(px + radius * .15, py + radius * .2, radius, '#0004');
-      circle(px, top, radius, `rgb(${rgb})`, player === activePlayer ? '#fff' : '#0009');
-      circle(px - radius * .24, top - radius * .22, radius * .26, '#fff7');
+      circle(base.x + radius * .15, base.y + radius * .2, radius, '#0004');
+      circle(raised.x, top, radius, `rgb(${rgb})`, player === activePlayer ? '#fff' : '#0009');
+      circle(raised.x - radius * .24, top - radius * .22, radius * .26, '#fff7');
     });
 
     if (die) {
-      const [x, y] = project(die.x, die.y);
+      const { x, y, scale } = projection.point(die.x, die.y, die.z);
       const half = scale * .048;
       ctx.save();
-      ctx.translate(x, y - die.z * scale * .65);
+      ctx.translate(x, y - die.z * scale * .25);
       ctx.rotate(die.r - angle);
       ctx.fillStyle = '#f9f6ec';
       ctx.fillRect(-half, -half, 2 * half, 2 * half);
@@ -594,16 +685,9 @@ const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
 let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
-  const width = c.clientWidth, height = c.clientHeight;
-  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
-  const rotatedX = x * Math.cos(angle) - y * Math.sin(angle);
-  const rotatedY = x * Math.sin(angle) + y * Math.cos(angle);
-  const perspective = c.dataset.renderer === 'canvas2d' ? 0 : 1 - fraction;
-  const tilt = .663225 * perspective;
-  const projectedY = rotatedY * Math.cos(tilt) + z * Math.sin(tilt);
-  const depth = -rotatedY * Math.sin(tilt) + z * Math.cos(tilt);
-  const scale = span * zoom / (2 * (1 - depth * perspective / 5));
-  return [width / 2 + rotatedX * scale, height / 2 - projectedY * scale + offsetY];
+  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle);
+  const position = projection.point(x, y, z);
+  return [position.x, position.y];
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function anim(duration, update) {

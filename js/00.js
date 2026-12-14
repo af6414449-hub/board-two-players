@@ -17,16 +17,9 @@ const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
 let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
-  const width = c.clientWidth, height = c.clientHeight;
-  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
-  const rotatedX = x * Math.cos(angle) - y * Math.sin(angle);
-  const rotatedY = x * Math.sin(angle) + y * Math.cos(angle);
-  const perspective = c.dataset.renderer === 'canvas2d' ? 0 : 1 - fraction;
-  const tilt = .663225 * perspective;
-  const projectedY = rotatedY * Math.cos(tilt) + z * Math.sin(tilt);
-  const depth = -rotatedY * Math.sin(tilt) + z * Math.cos(tilt);
-  const scale = span * zoom / (2 * (1 - depth * perspective / 5));
-  return [width / 2 + rotatedX * scale, height / 2 - projectedY * scale + offsetY];
+  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle);
+  const position = projection.point(x, y, z);
+  return [position.x, position.y];
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function anim(duration, update) {

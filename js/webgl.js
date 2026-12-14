@@ -1,7 +1,26 @@
 "use strict";
 
 function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
-  const vs=`attribute vec3 p,n;attribute vec2 uv;uniform mat4 m;uniform vec3 camera;uniform vec2 viewport;uniform float zoom;uniform int mode;varying vec3 N,P;varying vec2 U;void main(){vec3 q=(m*vec4(p,1.)).xyz;N=mat3(m)*n;P=q;U=uv;float k=clamp((3.-zoom)/2.,0.,1.);float t=.663225*k;vec3 v=vec3(q.x,q.y*cos(t)+q.z*sin(t),-q.y*sin(t)+q.z*cos(t));float w=1.-v.z*k/5.;gl_Position=vec4(v.x*viewport.x*zoom,v.y*viewport.y*zoom+camera.y*w,-v.z*.15,w);}`;
+  const vs = `
+    attribute vec3 p, n;
+    attribute vec2 uv;
+    uniform mat4 m;
+    uniform vec2 viewport;
+    uniform float zoom, tilt, perspective, offsetY;
+    varying vec3 N, P;
+    varying vec2 U;
+    void main() {
+      vec3 q = (m * vec4(p, 1.)).xyz;
+      N = mat3(m) * n;
+      P = q;
+      U = uv;
+      float c = cos(tilt);
+      float s = sin(tilt);
+      vec3 v = vec3(q.x, q.y * c + q.z * s, -q.y * s + q.z * c);
+      float w = 1. - v.z * perspective / 5.;
+      gl_Position = vec4(v.x * viewport.x * zoom, v.y * viewport.y * zoom + offsetY * w, -v.z * .15, w);
+    }
+  `;
   const fs=`precision mediump float;varying vec3 N,P;varying vec2 U;uniform vec3 color;uniform int mode;uniform sampler2D tex;void main(){if(mode==1){gl_FragColor=texture2D(tex,U);return;}if(mode==2){float a=max(0.,1.-length(U-.5)*2.);gl_FragColor=vec4(0.,0.,0.,a*.24);return;}vec3 nn=normalize(N);float d=max(0.,dot(nn,normalize(vec3(-.5,.4,1.))));float spec=pow(max(0.,dot(nn,normalize(vec3(-.25,-.2,1.)))),(mode==3?8.:28.));gl_FragColor=vec4(color*(.48+.52*d)+spec*(mode==3?.035:.24),1.);}`;
   function shader(t,s){let x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x}let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);const loc=k=>gl.getUniformLocation(prog,k);const I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];function mul(a,b){return Array.from({length:16},(_,i)=>{let r=i%4,j=i>>2;return [0,1,2,3].reduce((s,k)=>s+a[k*4+r]*b[j*4+k],0)})}function tr(x,y,z){let m=I();m[12]=x;m[13]=y;m[14]=z;return m}function rot(k,t){let m=I(),a=(k+1)%3,b=(k+2)%3;m[a*4+a]=m[b*4+b]=Math.cos(t);m[a*4+b]=Math.sin(t);m[b*4+a]=-Math.sin(t);return m}function mesh(a){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return {b,count:a.length/8}}function draw(o,m,col,mode=0){gl.bindBuffer(gl.ARRAY_BUFFER,o.b);for(let [k,n,off] of [['p',3,0],['n',3,12],['uv',2,24]]){let l=gl.getAttribLocation(prog,k);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,32,off)}gl.uniformMatrix4fv(loc('m'),false,m);gl.uniform3fv(loc('color'),col);gl.uniform1i(loc('mode'),mode);gl.drawArrays(gl.TRIANGLES,0,o.count)}
   function surface(fn,N,M){let a=[];for(let i=0;i<N;i++)for(let j=0;j<M;j++)for(let [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])a.push(...fn((i+x)/N,(j+y)/M));return mesh(a)}
@@ -74,10 +93,12 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const { span, offsetY } = boardCamera(width, height, zoom);
+    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
     gl.uniform2f(loc('viewport'), span / width, span / height);
     gl.uniform1f(loc('zoom'), zoom);
-    gl.uniform3f(loc('camera'), 0, -2 * offsetY / height, 0);
+    gl.uniform1f(loc('tilt'), tilt);
+    gl.uniform1f(loc('perspective'), perspective);
+    gl.uniform1f(loc('offsetY'), -2 * offsetY / height);
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);

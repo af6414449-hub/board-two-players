@@ -5,16 +5,19 @@ const MAX_BOARD_ZOOM = 3;
 
 function boardCamera(width, height, zoom) {
   const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
+  const perspective = 1 - fraction;
+  const tilt = .663225 * perspective + (Math.PI / 10) * fraction ** 2;
   const span = Math.min(width, height) * (.68 + .18 * fraction);
-  // At close zoom, aim farther from the center to follow the outer sectors.
-  const offsetY = span * (zoom - MIN_BOARD_ZOOM) * (.42 + .24 * fraction ** 2);
-  return { span, offsetY, fraction };
+  // Keep the outside of the board centered as its projected depth changes.
+  const orbitRadius = 2 * (zoom - MIN_BOARD_ZOOM) / zoom * (.42 + .24 * fraction ** 2);
+  const divisor = 1 + orbitRadius * Math.sin(tilt) * perspective / 5;
+  const offsetY = span * zoom / 2 * orbitRadius * Math.cos(tilt) / divisor;
+  return { span, offsetY, tilt, perspective };
 }
 
 function boardProjection(width, height, zoom, angle) {
-  const { span, offsetY, fraction } = boardCamera(width, height, zoom);
+  const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
   const scale = span * zoom / 2;
-  const tilt = .663225 * (1 - fraction);
   const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
   const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
   const centerX = width / 2, centerY = height / 2 + offsetY;
@@ -24,7 +27,7 @@ function boardProjection(width, height, zoom, angle) {
     const rotatedY = x * sinAngle + y * cosAngle;
     const tiltedY = rotatedY * cosTilt + z * sinTilt;
     const depth = -rotatedY * sinTilt + z * cosTilt;
-    const w = 1 - depth * (1 - fraction) / 5;
+    const w = 1 - depth * perspective / 5;
     return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w, depth];
   }
 

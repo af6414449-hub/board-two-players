@@ -2,6 +2,13 @@
 
 const MIN_BOARD_ZOOM = 1;
 const MAX_BOARD_ZOOM = 3;
+const CAMERA_ORIGIN = Object.freeze({ x: 0, y: 0, z: 0 });
+
+function boardCameraTranslation(angle, position) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  // The renderer uses x/y for the table plane and z for height.
+  return [position.x * c - position.z * s, position.x * s + position.z * c, position.y];
+}
 
 function boardCamera(width, height, zoom) {
   const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
@@ -15,18 +22,20 @@ function boardCamera(width, height, zoom) {
   return { span, offsetY, tilt, perspective };
 }
 
-function boardProjection(width, height, zoom, angle) {
+function boardProjection(width, height, zoom, angle, position = CAMERA_ORIGIN) {
   const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
   const scale = span * zoom / 2;
   const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
   const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
   const centerX = width / 2, centerY = height / 2 + offsetY;
+  const [offsetX, offsetZ, heightOffset] = boardCameraTranslation(angle, position);
 
   function homogeneous(x, y, z) {
-    const rotatedX = x * cosAngle - y * sinAngle;
-    const rotatedY = x * sinAngle + y * cosAngle;
-    const tiltedY = rotatedY * cosTilt + z * sinTilt;
-    const depth = -rotatedY * sinTilt + z * cosTilt;
+    const rotatedX = x * cosAngle - y * sinAngle - offsetX;
+    const rotatedY = x * sinAngle + y * cosAngle - offsetZ;
+    const relativeHeight = z - heightOffset;
+    const tiltedY = rotatedY * cosTilt + relativeHeight * sinTilt;
+    const depth = -rotatedY * sinTilt + relativeHeight * cosTilt;
     const w = 1 - depth * perspective / 5;
     return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w, depth];
   }
@@ -239,17 +248,18 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     }
   }
 
-  return function drawScene({ angle, zoom, pawns, activePlayer, die }) {
+  return function drawScene({ angle, zoom, cameraPosition = CAMERA_ORIGIN, pawns, activePlayer, die }) {
     const { width, height } = canvas;
     const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
-    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom].join(',');
+    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom,
+      cameraPosition.x, cameraPosition.y, cameraPosition.z].join(',');
     const state = [cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
     if (state === previousState) return;
     previousState = state;
     if (cameraState !== previousCamera) {
-      projection = boardProjection(viewWidth, viewHeight, zoom, angle);
+      projection = boardProjection(viewWidth, viewHeight, zoom, angle, cameraPosition);
       rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
       boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
       if (coins.width !== width) coins.width = width;

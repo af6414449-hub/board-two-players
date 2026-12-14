@@ -25,12 +25,12 @@ function boardProjection(width, height, zoom, angle) {
     const tiltedY = rotatedY * cosTilt + z * sinTilt;
     const depth = -rotatedY * sinTilt + z * cosTilt;
     const w = 1 - depth * (1 - fraction) / 5;
-    return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w];
+    return [centerX * w + rotatedX * scale, centerY * w - tiltedY * scale, w, depth];
   }
 
   function point(x, y, z = 0) {
-    const [screenX, screenY, w] = homogeneous(x, y, z);
-    return { x: screenX / w, y: screenY / w, scale: scale / w };
+    const [screenX, screenY, w, depth] = homogeneous(x, y, z);
+    return { x: screenX / w, y: screenY / w, scale: scale / w, depth };
   }
 
   function plane(halfWidth, halfHeight, z, size) {
@@ -44,7 +44,7 @@ function boardProjection(width, height, zoom, angle) {
       0, 0, 1, 0, origin[0], origin[1], 0, origin[2]].join(',')})`;
   }
 
-  return { point, plane };
+  return { point, plane, tilt };
 }
 
 function paintBoardRug(ctx, size, fibers) {
@@ -77,34 +77,36 @@ function paintBoardRug(ctx, size, fibers) {
   ctx.restore();
 }
 
-function loadBoardImage(url) {
+async function loadGameImage(url) {
   const image = new Image();
-  image.fetchPriority = 'low';
-  image.src = url;
-  return waitForBoardImage(image);
+  await new Promise((resolve, reject) => {
+    image.onload = resolve;
+    image.onerror = () => reject(new Error('Could not load ' + url));
+    image.src = url;
+  });
+  if (typeof image.decode === 'function') await image.decode();
+  return image;
 }
 
-function waitForBoardImage(image) {
-  return new Promise((resolve, reject) => {
-    function loaded() {
-      if (image.naturalWidth) resolve(image);
-      else reject(new Error('Could not decode the board image'));
+async function preloadGameImages(paths, onProgress) {
+  const images = new Map();
+  let next = 0;
+  async function worker() {
+    while (next < paths.length) {
+      const path = paths[next++];
+      images.set(path, await loadGameImage(path));
+      onProgress(images.size, paths.length);
     }
-
-    if (image.complete) loaded();
-    else {
-      image.addEventListener('load', loaded, { once: true });
-      image.addEventListener('error', loaded, { once: true });
-    }
-  });
+  }
+  await Promise.all(Array.from({ length: Math.min(paths.length, 8) }, worker));
+  return images;
 }
 
 async function startBoardScene(canvas, dice, readFrame) {
   const status = document.getElementById('sceneStatus');
   const message = document.getElementById('sceneMessage');
   const progress = document.getElementById('sceneProgress');
-  const fullBoard = 'assets/board.jpg';
-  let boardImage;
+  let images;
 
   function setProgress(percent) {
     progress.setAttribute('aria-valuenow', percent);
@@ -120,11 +122,11 @@ async function startBoardScene(canvas, dice, readFrame) {
   }
 
   try {
-    setProgress(50);
-    boardImage = await waitForBoardImage(document.getElementById('boardPreview'));
-    setProgress(75);
+    const paths = JSON.parse(document.getElementById('gameImages').textContent);
+    images = await preloadGameImages(paths, (loaded, total) => setProgress(Math.floor(98 * loaded / total)));
+    message.textContent = 'Готовим игровое поле…';
   } catch (error) {
-    showError('Не удалось загрузить игровое поле.', error);
+    showError('Не удалось загрузить игровую графику.', error);
     return;
   }
 
@@ -136,16 +138,13 @@ async function startBoardScene(canvas, dice, readFrame) {
     overlay.remove();
     target = canvas;
     canvas.dataset.renderer = 'canvas2d';
-    return createCanvas2DRenderer(canvas, dice.pipMap);
+    return createCanvas2DRenderer(canvas, dice.pipMap, images);
   }
 
   try {
-    // Avoid graphics context and 3D scene setup on touch-first devices.
-    if (!window.matchMedia('(pointer: coarse)').matches) {
-      gl = overlay.getContext('webgl', { antialias: true, alpha: false });
-    }
+    gl = overlay.getContext('webgl', { antialias: true, alpha: false });
     if (gl) {
-      draw = createWebGLRenderer(overlay, gl, dice);
+      draw = createWebGLRenderer(overlay, gl, dice, images);
       canvas.after(overlay);
       target = overlay;
       canvas.dataset.renderer = 'webgl';
@@ -174,7 +173,10 @@ async function startBoardScene(canvas, dice, readFrame) {
       if (target.width !== width) target.width = width;
       if (target.height !== height) target.height = height;
       if (target === overlay && gl.isContextLost()) throw new Error('WebGL context lost');
-      draw({ ...readFrame(), boardImage });
+      draw(readFrame());
+      if (target === overlay && !document.body.classList.contains('sceneReady') && gl.getError() !== gl.NO_ERROR) {
+        throw new Error('WebGL failed to upload or render the initial textures');
+      }
     } catch (error) {
       if (target === overlay) {
         console.warn('Switching to Canvas 2D', error);
@@ -194,16 +196,13 @@ async function startBoardScene(canvas, dice, readFrame) {
     if (!document.body.classList.contains('sceneReady')) {
       setProgress(100);
       document.body.classList.add('sceneReady');
-      if (!navigator.connection?.saveData) {
-        loadBoardImage(fullBoard).then(image => { boardImage = image; }).catch(() => {});
-      }
     }
     requestAnimationFrame(render);
   }
   requestAnimationFrame(render);
 }
 
-function createCanvas2DRenderer(canvas, pipMap) {
+function createCanvas2DRenderer(canvas, pipMap, images) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
 
@@ -215,14 +214,16 @@ function createCanvas2DRenderer(canvas, pipMap) {
   const rug = document.createElement('canvas');
   rug.width = rug.height = planeSize;
   rug.className = 'scenePlane';
-  paintBoardRug(rug.getContext('2d'), planeSize, 5000);
-  ground.append(rug);
+  paintBoardRug(rug.getContext('2d'), planeSize, 18000);
+  const boardImage = images.get(BOARD_IMAGE);
+  boardImage.classList.add('scenePlane', 'sceneBoardPlane');
+  ground.append(rug, boardImage);
   canvas.before(ground);
 
-  const coins = [[0, 0], [.14, .015], [-.13, .045], [.055, .145],
-    [-.075, -.13], [.13, -.13], [-.19, -.10], [-.09, .19],
-    [.20, .15], [.01, -.25], [-.24, .08], [.25, -.03]];
-  let previousState, previousCamera, previousImage, projection;
+  const coins = document.createElement('canvas');
+  const coinCtx = coins.getContext('2d');
+  const drawPawn = createPawnPainter();
+  let previousState, previousCamera, projection;
 
   function circle(x, y, radius, fill, stroke) {
     ctx.beginPath();
@@ -235,47 +236,37 @@ function createCanvas2DRenderer(canvas, pipMap) {
     }
   }
 
-  return function drawScene({ angle, zoom, pawns, activePlayer, die, boardImage }) {
+  return function drawScene({ angle, zoom, pawns, activePlayer, die }) {
     const { width, height } = canvas;
     const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
-    const cameraState = [viewWidth, viewHeight, angle, zoom].join(',');
-    const state = [width, height, cameraState, activePlayer,
+    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom].join(',');
+    const state = [cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
-    if (state === previousState && boardImage === previousImage) return;
+    if (state === previousState) return;
     previousState = state;
-    if (cameraState !== previousCamera || boardImage !== previousImage) {
-      if (boardImage !== previousImage) {
-        boardImage.classList.add('scenePlane', 'sceneBoardPlane');
-        boardImage.hidden = false;
-        if (previousImage) previousImage.replaceWith(boardImage);
-        else ground.append(boardImage);
-        previousImage = boardImage;
-      }
+    if (cameraState !== previousCamera) {
       projection = boardProjection(viewWidth, viewHeight, zoom, angle);
       rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
       boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
+      if (coins.width !== width) coins.width = width;
+      if (coins.height !== height) coins.height = height;
+      coinCtx.setTransform(width / viewWidth, 0, 0, height / viewHeight, 0, 0);
+      coinCtx.clearRect(0, 0, viewWidth, viewHeight);
+      drawTexturedCoins(coinCtx, projection, images);
       previousCamera = cameraState;
     }
 
     ctx.setTransform(width / viewWidth, 0, 0, height / viewHeight, 0, 0);
     ctx.clearRect(0, 0, viewWidth, viewHeight);
-    for (const [x, y] of coins) {
-      const { x: px, y: py, scale } = projection.point(x, y, .012);
-      ctx.lineWidth = Math.max(1, scale * .0035);
-      circle(px, py, scale * .060, '#eabf43', '#956414');
-      circle(px, py, scale * .045, '#f7d45e', '#d2a52c');
-    }
+    ctx.drawImage(coins, 0, 0, viewWidth, viewHeight);
 
     pawns.forEach(({ x, y, height, color }, player) => {
       const base = projection.point(x, y);
-      const raised = projection.point(x, y, height);
-      const radius = raised.scale * .024;
-      const top = raised.y - height * raised.scale * .45;
-      const rgb = color.map(channel => Math.round(channel * 255)).join(', ');
-      circle(base.x + radius * .15, base.y + radius * .2, radius, '#0004');
-      circle(raised.x, top, radius, `rgb(${rgb})`, player === activePlayer ? '#fff' : '#0009');
-      circle(raised.x - radius * .24, top - radius * .22, radius * .26, '#fff7');
+      const raised = projection.point(x, y, height + .003);
+      const radius = base.scale * .027;
+      circle(base.x + radius * .15, base.y + radius * .2, radius, player === activePlayer ? '#0006' : '#0003');
+      drawPawn(ctx, raised, color, projection.tilt);
     });
 
     if (die) {

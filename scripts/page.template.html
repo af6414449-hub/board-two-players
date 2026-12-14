@@ -10,10 +10,10 @@
   <body>
     <div id="sceneStatus">
       <div id="sceneProgress" role="progressbar" aria-label="Загрузка игры"
-           aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" style="--progress:25%">
-        <span aria-hidden="true">25%</span>
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--progress:0%">
+        <span aria-hidden="true">0%</span>
       </div>
-      <span id="sceneMessage" role="status">Загружаем игровое поле…</span>
+      <span id="sceneMessage" role="status">Загружаем игровую графику…</span>
       <a href="./index.html" hidden>Попробовать снова</a>
     </div>
     <script>
@@ -42,7 +42,7 @@
     </div>
     <button id="allHousesButton" aria-label="Все дома"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7M5 9v12h14V9M10 21v-7h4v7"/></svg></button>
     <div id="allHouses" hidden><div id="allHousesGrid"></div></div>
-    <img id="boardPreview" alt="" hidden src="<!-- BOARD_PREVIEW -->">
+    <!-- GAME_IMAGES -->
     <!-- GAME_SCRIPTS -->
   </body>
 </html>

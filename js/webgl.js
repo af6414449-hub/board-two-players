@@ -6,7 +6,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     attribute vec2 uv;
     uniform mat4 m;
     uniform vec2 viewport;
-    uniform float zoom, tilt, perspective, offsetY;
+    uniform float tilt, perspective;
     varying vec3 N, P;
     varying vec2 U;
     void main() {
@@ -18,7 +18,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
       float s = sin(tilt);
       vec3 v = vec3(q.x, q.y * c + q.z * s, -q.y * s + q.z * c);
       float w = 1. - v.z * perspective / 5.;
-      gl_Position = vec4(v.x * viewport.x * zoom, v.y * viewport.y * zoom + offsetY * w, -v.z * .15, w);
+      gl_Position = vec4(v.x * viewport.x, v.y * viewport.y, -v.z * .15, w);
     }
   `;
   const fs=`precision mediump float;varying vec3 N,P;varying vec2 U;uniform vec3 color;uniform int mode;uniform sampler2D tex;void main(){if(mode==1){gl_FragColor=texture2D(tex,U);return;}if(mode==2){float a=max(0.,1.-length(U-.5)*2.);gl_FragColor=vec4(0.,0.,0.,a*.24);return;}vec3 nn=normalize(N);float d=max(0.,dot(nn,normalize(vec3(-.5,.4,1.))));float spec=pow(max(0.,dot(nn,normalize(vec3(-.25,-.2,1.)))),(mode==3?8.:28.));gl_FragColor=vec4(color*(.48+.52*d)+spec*(mode==3?.035:.24),1.);}`;
@@ -82,9 +82,9 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
 
   let previousFrame;
   return function drawScene(frame) {
-    const { angle, zoom, pawns, activePlayer, die } = frame;
+    const { angle, pawns, activePlayer, die } = frame;
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, activePlayer,
+    const state = [width, height, angle, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.a, die?.b, die?.r].join(',');
     if (state === previousFrame) return;
@@ -93,12 +93,10 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
+    const { span, tilt, perspective } = boardCamera(width, height);
     gl.uniform2f(loc('viewport'), span / width, span / height);
-    gl.uniform1f(loc('zoom'), zoom);
     gl.uniform1f(loc('tilt'), tilt);
     gl.uniform1f(loc('perspective'), perspective);
-    gl.uniform1f(loc('offsetY'), -2 * offsetY / height);
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);

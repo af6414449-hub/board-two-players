@@ -43,14 +43,14 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
 .sceneReady #sceneStatus { display: none; }
 #scene3d { position: fixed; inset: 0; pointer-events: none; }
 #c { position: relative; }
-#sceneGround {
+.sceneGround {
   position: fixed;
   inset: 0;
   overflow: hidden;
   background: #c5aa85;
   pointer-events: none;
 }
-#sceneGround .scenePlane {
+.sceneGround .scenePlane {
   position: absolute;
   top: 0;
   left: 0;
@@ -59,7 +59,22 @@ body:not(.sceneReady) > :not(#sceneStatus) { visibility: hidden !important; }
   height: var(--plane-size);
   transform-origin: 0 0;
 }
-#sceneGround .sceneBoardPlane { box-shadow: 0 0 0 3px #665645; }
+.sceneGround .sceneBoardPlane { box-shadow: 0 0 0 3px #665645; }
+
+#boardMagnifier {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 26;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #c5aa85;
+  box-shadow: 0 0 0 2px #f5ede0, 0 3px 14px #0006;
+  pointer-events: none;
+}
+
+#boardMagnifier .sceneGround,
+#boardMagnifier > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #houseDeck{position:fixed;z-index:5;transform-origin:center;touch-action:manipulation;cursor:pointer;perspective:500px;outline:none}#houseDeck .stack{width:100%;height:100%;position:relative;transform-style:preserve-3d} .back{background:#e8e4d6;border:1px solid #82775d;border-radius:5px;box-shadow:inset 0 0 0 3px #f8f6ed;display:grid;place-items:center;box-sizing:border-box}.back svg{width:70%;height:70%}#houseDeck .back{position:absolute;inset:0}:is(#houseRow,#greenHouseRow){position:fixed;z-index:8;bottom:112px;left:8px;right:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;perspective:900px;pointer-events:none}:is(#houseRow,#greenHouseRow) .houseCard{position:relative;aspect-ratio:5/7;transform-style:preserve-3d;pointer-events:auto;cursor:pointer;min-width:0} .houseCard img,.houseCard .back{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;backface-visibility:hidden;box-shadow:0 3px 8px #0003}.houseCard img{object-fit:contain;background:white}.houseCard .back{transform:rotateY(180deg)}#houseInspect{position:fixed;inset:0;z-index:30;background:#0006;display:grid;place-items:center;touch-action:none}#houseInspect[hidden]{display:none}#houseInspect img{max-width:92vw;max-height:90dvh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px #0005}:is(#houseRow,#greenHouseRow){bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:0;align-items:end}:is(#houseRow,#greenHouseRow) .houseCard{flex:0 0 var(--cardW);width:var(--cardW);margin-left:var(--overlap,0px)}:is(#houseRow,#greenHouseRow) .houseCard:first-child{margin-left:0}.back{background:#efefef;border-color:#aaa;overflow:hidden}.back .backImage,.houseCard .back .backImage{position:static;width:100%;height:100%;object-fit:fill;border-radius:4px;box-shadow:none;backface-visibility:visible}#houseDeck[hidden]{display:none} :is(#houseRow,#greenHouseRow) .houseCard{transition:transform 240ms cubic-bezier(.2,.7,.25,1);touch-action:none;user-select:none}:is(#houseRow,#greenHouseRow) .houseCard img{pointer-events:none} *{-webkit-tap-highlight-color:transparent}:is(#houseRow,#greenHouseRow) .houseCard:focus{outline:none}:is(#houseRow,#greenHouseRow) .houseCard{outline:none}
 #playerBalance{position:fixed;top:auto;left:auto;right:70px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 12px);background:#fff;border-radius:12px;padding:5px 9px;z-index:11;display:flex;align-items:center;gap:8px;font:700 28px system-ui;color:#222;pointer-events:none;font-variant-numeric:tabular-nums}#playerBalance svg{width:34px;height:34px;flex:none}#msg{top:68px}
 #peopleDeck{position:fixed;z-index:5;transform-origin:center;touch-action:manipulation;cursor:pointer;perspective:500px;outline:none}#peopleDeck .stack{width:100%;height:100%;position:relative;transform-style:preserve-3d} .back{background:#e8e4d6;border:1px solid #82775d;border-radius:5px;box-shadow:inset 0 0 0 3px #f8f6ed;display:grid;place-items:center;box-sizing:border-box}.back svg{width:70%;height:70%}#peopleDeck .back{position:absolute;inset:0}#peopleRow{position:fixed;z-index:8;bottom:112px;left:8px;right:8px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;perspective:900px;pointer-events:none}#peopleRow .houseCard{position:relative;aspect-ratio:5/7;transform-style:preserve-3d;pointer-events:auto;cursor:pointer;min-width:0} .houseCard img,.houseCard .back{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;backface-visibility:hidden;box-shadow:0 3px 8px #0003}.houseCard img{object-fit:contain;background:white}.houseCard .back{transform:rotateY(180deg)}#houseInspect{position:fixed;inset:0;z-index:30;background:#0006;display:grid;place-items:center;touch-action:none}#houseInspect[hidden]{display:none}#houseInspect img{max-width:92vw;max-height:90dvh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px #0005}#peopleRow{bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:0;align-items:end}#peopleRow .houseCard{flex:0 0 var(--cardW);width:var(--cardW);margin-left:var(--overlap,0px)}#peopleRow .houseCard:first-child{margin-left:0}.back{background:#efefef;border-color:#aaa;overflow:hidden}.back .backImage,.houseCard .back .backImage{position:static;width:100%;height:100%;object-fit:fill;border-radius:4px;box-shadow:none;backface-visibility:visible}#peopleDeck[hidden]{display:none} #peopleRow .houseCard{transition:transform 240ms cubic-bezier(.2,.7,.25,1);touch-action:none;user-select:none}#peopleRow .houseCard img{pointer-events:none} *{-webkit-tap-highlight-color:transparent}#peopleRow .houseCard:focus{outline:none}#peopleRow .houseCard{outline:none}#peopleRow{bottom:calc(max(8px,env(safe-area-inset-bottom)) + min(168px, 26.6vw, 19vh) + 10px)}#peopleDeck .back{background:#e8e4d6}
@@ -829,7 +844,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     attribute vec2 uv;
     uniform mat4 m;
     uniform vec2 viewport;
-    uniform float zoom, tilt, perspective, offsetY;
+    uniform float tilt, perspective;
     varying vec3 N, P;
     varying vec2 U;
     void main() {
@@ -841,7 +856,7 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
       float s = sin(tilt);
       vec3 v = vec3(q.x, q.y * c + q.z * s, -q.y * s + q.z * c);
       float w = 1. - v.z * perspective / 5.;
-      gl_Position = vec4(v.x * viewport.x * zoom, v.y * viewport.y * zoom + offsetY * w, -v.z * .15, w);
+      gl_Position = vec4(v.x * viewport.x, v.y * viewport.y, -v.z * .15, w);
     }
   `;
   const fs=`precision mediump float;varying vec3 N,P;varying vec2 U;uniform vec3 color;uniform int mode;uniform sampler2D tex;void main(){if(mode==1){gl_FragColor=texture2D(tex,U);return;}if(mode==2){float a=max(0.,1.-length(U-.5)*2.);gl_FragColor=vec4(0.,0.,0.,a*.24);return;}vec3 nn=normalize(N);float d=max(0.,dot(nn,normalize(vec3(-.5,.4,1.))));float spec=pow(max(0.,dot(nn,normalize(vec3(-.25,-.2,1.)))),(mode==3?8.:28.));gl_FragColor=vec4(color*(.48+.52*d)+spec*(mode==3?.035:.24),1.);}`;
@@ -905,9 +920,9 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
 
   let previousFrame;
   return function drawScene(frame) {
-    const { angle, zoom, pawns, activePlayer, die } = frame;
+    const { angle, pawns, activePlayer, die } = frame;
     const { width, height } = canvas;
-    const state = [width, height, angle, zoom, activePlayer,
+    const state = [width, height, angle, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.a, die?.b, die?.r].join(',');
     if (state === previousFrame) return;
@@ -916,12 +931,10 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
+    const { span, tilt, perspective } = boardCamera(width, height);
     gl.uniform2f(loc('viewport'), span / width, span / height);
-    gl.uniform1f(loc('zoom'), zoom);
     gl.uniform1f(loc('tilt'), tilt);
     gl.uniform1f(loc('perspective'), perspective);
-    gl.uniform1f(loc('offsetY'), -2 * offsetY / height);
     const matrix = rot(2, angle);
     drawRoom(matrix);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -950,27 +963,18 @@ function createWebGLRenderer(canvas, gl, { H, pipMap }, images) {
 <script>
 "use strict";
 
-const MIN_BOARD_ZOOM = 1;
-const MAX_BOARD_ZOOM = 3;
-
-function boardCamera(width, height, zoom) {
-  const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
-  const perspective = 1 - fraction;
-  const tilt = .663225 * perspective + (Math.PI / 10) * fraction ** 2;
-  const span = Math.min(width, height) * (.68 + .18 * fraction);
-  // Keep the outside of the board centered as its projected depth changes.
-  const orbitRadius = 2 * (zoom - MIN_BOARD_ZOOM) / zoom * (.42 + .24 * fraction ** 2);
-  const divisor = 1 + orbitRadius * Math.sin(tilt) * perspective / 5;
-  const offsetY = span * zoom / 2 * orbitRadius * Math.cos(tilt) / divisor;
-  return { span, offsetY, tilt, perspective };
+function boardCamera(width, height) {
+  return { span: Math.min(width * .72, height * .77), tilt: 46 * Math.PI / 180, perspective: .86 };
 }
 
-function boardProjection(width, height, zoom, angle) {
-  const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
-  const scale = span * zoom / 2;
+function boardProjection(width, height, angle, focus) {
+  const { span, tilt, perspective } = boardCamera(width, height);
+  const magnification = focus ? 2.6 : 1;
+  const scale = span * magnification / 2;
   const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
   const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
-  const centerX = width / 2, centerY = height / 2 + offsetY;
+  const centerX = focus ? focus.diameter / 2 + (width / 2 - focus.x) * magnification : width / 2;
+  const centerY = focus ? focus.diameter / 2 + (height / 2 - focus.y) * magnification : height / 2;
 
   function homogeneous(x, y, z) {
     const rotatedX = x * cosAngle - y * sinAngle;
@@ -1112,6 +1116,7 @@ async function startBoardScene(canvas, dice, readFrame) {
     showError('Браузер не смог открыть игровое поле.', error);
     return;
   }
+  let drawMagnifier = createBoardMagnifier(canvas, dice.pipMap, images);
 
   function render() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1122,11 +1127,13 @@ async function startBoardScene(canvas, dice, readFrame) {
       return;
     }
 
+    let frame;
     try {
       if (target.width !== width) target.width = width;
       if (target.height !== height) target.height = height;
       if (target === overlay && gl.isContextLost()) throw new Error('WebGL context lost');
-      draw(readFrame());
+      frame = readFrame();
+      draw(frame);
       if (target === overlay && !document.body.classList.contains('sceneReady') && gl.getError() !== gl.NO_ERROR) {
         throw new Error('WebGL failed to upload or render the initial textures');
       }
@@ -1146,6 +1153,13 @@ async function startBoardScene(canvas, dice, readFrame) {
       return;
     }
 
+    try {
+      drawMagnifier?.(frame, ratio);
+    } catch (error) {
+      console.warn('Magnifier could not be drawn', error);
+      document.getElementById('boardMagnifier')?.remove();
+      drawMagnifier = null;
+    }
     if (!document.body.classList.contains('sceneReady')) {
       setProgress(100);
       document.body.classList.add('sceneReady');
@@ -1155,20 +1169,57 @@ async function startBoardScene(canvas, dice, readFrame) {
   requestAnimationFrame(render);
 }
 
-function createCanvas2DRenderer(canvas, pipMap, images) {
+function createBoardMagnifier(canvas, pipMap, images) {
+  const lens = document.createElement('div');
+  lens.id = 'boardMagnifier';
+  lens.hidden = true;
+  lens.setAttribute('aria-hidden', 'true');
+  const detail = document.createElement('canvas');
+  lens.append(detail);
+  let draw;
+
+  return function drawMagnifier(frame, ratio) {
+    if (!frame.magnifierPoint) {
+      lens.hidden = true;
+      return;
+    }
+    const { x, y, touch } = frame.magnifierPoint;
+    const boardWidth = canvas.clientWidth, boardHeight = canvas.clientHeight;
+    const diameter = Math.round(Math.min(326, boardWidth * .54, boardHeight * .48));
+    const gap = 18, edge = 8;
+    const preferredX = touch ? x - diameter / 2 : x + gap + diameter < boardWidth ? x + gap : x - gap - diameter;
+    const preferredY = touch ? (y > diameter + gap ? y - gap - diameter : y + gap) : y - diameter / 2;
+    const left = Math.max(edge, Math.min(boardWidth - diameter - edge, preferredX));
+    const top = Math.max(edge, Math.min(boardHeight - diameter - edge, preferredY));
+    lens.style.width = lens.style.height = `${diameter}px`;
+    lens.style.transform = `translate(${left}px, ${top}px)`;
+    const pixels = Math.round(diameter * ratio);
+    if (detail.width !== pixels) detail.width = pixels;
+    if (detail.height !== pixels) detail.height = pixels;
+    if (!draw) {
+      draw = createCanvas2DRenderer(detail, pipMap, images, true);
+      canvas.after(lens);
+    }
+    draw(frame, { x, y, diameter, boardWidth, boardHeight });
+    lens.hidden = false;
+  };
+}
+
+function createCanvas2DRenderer(canvas, pipMap, images, magnifier = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
 
   const planeSize = 512;
   const ground = document.createElement('div');
-  ground.id = 'sceneGround';
+  ground.className = 'sceneGround';
+  if (!magnifier) ground.id = 'sceneGround';
   ground.style.setProperty('--plane-size', `${planeSize}px`);
   ground.setAttribute('aria-hidden', 'true');
   const rug = document.createElement('canvas');
   rug.width = rug.height = planeSize;
   rug.className = 'scenePlane';
   paintBoardRug(rug.getContext('2d'), planeSize, 18000);
-  const boardImage = images.get(BOARD_IMAGE);
+  const boardImage = magnifier ? images.get(BOARD_IMAGE).cloneNode() : images.get(BOARD_IMAGE);
   boardImage.classList.add('scenePlane', 'sceneBoardPlane');
   ground.append(rug, boardImage);
   canvas.before(ground);
@@ -1189,17 +1240,18 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     }
   }
 
-  return function drawScene({ angle, zoom, pawns, activePlayer, die }) {
+  return function drawScene({ angle, pawns, activePlayer, die }, focus) {
     const { width, height } = canvas;
-    const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
-    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom].join(',');
+    const viewWidth = focus?.diameter ?? canvas.clientWidth, viewHeight = focus?.diameter ?? canvas.clientHeight;
+    const boardWidth = focus?.boardWidth ?? viewWidth, boardHeight = focus?.boardHeight ?? viewHeight;
+    const cameraState = [width, height, viewWidth, viewHeight, boardWidth, boardHeight, angle, focus?.x, focus?.y].join(',');
     const state = [cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
     if (state === previousState) return;
     previousState = state;
     if (cameraState !== previousCamera) {
-      projection = boardProjection(viewWidth, viewHeight, zoom, angle);
+      projection = boardProjection(boardWidth, boardHeight, angle, focus);
       rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
       boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
       if (coins.width !== width) coins.width = width;
@@ -1267,9 +1319,9 @@ function showFace(n){buttonValue=n;orientButton(...faceAngles[n]);button.setAttr
 const outerPixels=[[[859,138],[923,175],[980,219],[1032,269],[1077,327],[1110,390]],[[1110,856],[1075,921],[1030,979],[978,1030],[922,1074],[858,1110]],[[380,1107],[320,1070],[263,1024],[211,972],[169,916],[135,851]],[[136,392],[171,327],[216,270],[267,218],[324,174],[387,138]]];
 const outer=outerPixels.map(a=>a.map(([x,y])=>[(x/623.5-1)*1.18,(1-y/623.5)*1.18]));let branch=null,positionOverride=null;
 function mainPos(c){let t=c*Math.PI/8;return [.605*Math.sin(t),.605*Math.cos(t)]}
-let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,zoom=MIN_BOARD_ZOOM,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
+let activePlayer=0,switching=false;const players=[{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]},{cell:0,atGame:true,branch:null,positionOverride:null,money:50,face:6,hand:[]}];const starts=[[-.045,.92],[-.045,.83]],playerColors=[[.83,.025,.045],[.035,.63,.17]];let angle=Math.PI,cell=0,lift=0,atGame=true,die=null,busy=false;function pawnPosition(i){if(i>=2)return [[.045,.92],[.045,.83]][i-2];let p=players[i],active=i===activePlayer,over=active?positionOverride:p.positionOverride,game=active?atGame:p.atGame,cc=active?cell:p.cell;if(game)return starts[i];let base=over||mainPos(cc),t=Math.atan2(base[0],base[1]),u=i%2===0?-.033:.033,v=i<2?-.033:.033;return [base[0]+u*Math.cos(t)+v*Math.sin(t),base[1]-u*Math.sin(t)+v*Math.cos(t)]}
 function projectHouse(x, y, z = 0) {
-  const projection = boardProjection(c.clientWidth, c.clientHeight, zoom, angle);
+  const projection = boardProjection(c.clientWidth, c.clientHeight, angle);
   const position = projection.point(x, y, z);
   return [position.x, position.y];
 }
@@ -1302,7 +1354,57 @@ function needsExtraRoll(b,e){return b===0||b===1||b===2&&e>=2&&e<=5||b===3&&e!==
 function detail(b,e,n){if(b===0)return 'Ставка по кубику: '+n+' · сумма: '+(n*[5,3,2,2,3,5][e-1])+' монет';if(b===1)return (e<=3?'Сила: ':'Количество домов: ')+n;if(b===2){if(e===3)return 'Сумма: '+n*30+' монет';if(e===4)return 'Количество домов: '+n+' · налог: '+n*10+' монет';return 'Количество домов: '+n;}if(b===3){if(e===4||e===6)return 'Сумма: '+n*10+' монет';return 'Количество: '+n;}return '';}
 let money=50;function moneyChange(extra,third){let delta=({0:20,3:20,4:-10,7:10,8:-10,11:10,12:-30,15:10})[cell]||0;if(extra&&third){if(branch===0)delta=third*[-5,-3,-2,2,3,5][extra-1];if(branch===2&&extra===3)delta=third*30;if(branch===2&&extra===4)delta=-third*10;if(branch===3&&extra===4)delta=-third*10;if(branch===3&&extra===6)delta=third*10;}if(delta){money+=delta;updatePlayerHud();}return delta;}function showResult(extra,origin,third){let delta=moneyChange(extra,third);let section=result.querySelector('section');section.replaceChildren();let lines=[cellTexts[cell]].filter(t=>t&&t!=='Стрелка');if(extra){lines.push(extraTexts[branch][extra-1]);if(third)lines.push(detail(branch,extra,third));}if(delta)lines.push((delta>0?"+":"")+delta+" монет · Баланс: "+money);for(let t of lines){let el=document.createElement('div');el.textContent=t;section.append(el);}result.hidden=section.childElementCount===0;}
 button.addEventListener('click',async()=>{if(busy||switching||!result.hidden||!inspect.hidden||!discardUI.hidden)return;busy=true;button.disabled=true;try{if(positionOverride!==null){let from=positionOverride,to=mainPos(cell);await anim(550,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=null;branch=null;lift=0;}let n=await rollDice();if(atGame){atGame=false;positionOverride=starts[activePlayer].slice();let st=positionOverride.slice();await anim(300,p=>{positionOverride=[st[0]*(1-p),st[1]+(.605-st[1])*p]});positionOverride=null;}await advance(n);let origin=null,extra=null;if(cell%4===1){origin=cell;await advance(1)}if(cell%4===2){branch=(cell-2)/4;extra=await rollDice();let from=mainPos(cell),to=outer[branch][extra-1];await anim(650,p=>{positionOverride=from.map((v,i)=>v+(to[i]-v)*p);lift=Math.sin(p*Math.PI)*.07});positionOverride=to;lift=0;}let third=null;if(extra&&needsExtraRoll(branch,extra)){await wait(250);third=await rollDice();}showResult(extra,origin,third);}finally{showFace(buttonValue);busy=false;button.disabled=!result.hidden;die=null;}});
-let pts=new Map(),g=null,last=0;function z(v){zoom=Math.max(MIN_BOARD_ZOOM,Math.min(MAX_BOARD_ZOOM,v))}function dist(){let [a,b]=pts.values();return Math.hypot(a.x-b.x,a.y-b.y)}c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});g=pts.size===2?{pinch:true,d:dist(),z:zoom}:{x:e.clientX,y:e.clientY,a:angle,z:zoom}};c.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&g.pinch){z(g.z*dist()/g.d);return}if(!g||g.pinch)return;let dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?1:2;if(g.axis===1)angle=g.a-dx*.0062;else if(g.axis===2)z(g.z*Math.exp(-dy*.006))};function up(e){pts.delete(e.pointerId);if(g&&!g.axis&&!g.pinch){let t=performance.now();if(t-last<350){z(zoom>MIN_BOARD_ZOOM?MIN_BOARD_ZOOM:MAX_BOARD_ZOOM);last=0}else last=t}g=null;if(pts.size===1){let p=[...pts.values()][0];g={...p,a:angle,z:zoom,axis:2}}}c.onpointerup=e=>{let tap=g&&!g.axis&&!g.pinch&&pts.size===1;if(tap&&!result.hidden){result.hidden=true;button.disabled=busy;pts.delete(e.pointerId);g=null;last=0;return;}up(e)};c.onpointercancel=up;c.onwheel=e=>{e.preventDefault();z(zoom*Math.exp(-e.deltaY*.002))};
+const boardPointers = new Set();
+let boardDrag = null;
+let magnifierPoint = null;
+
+function boardPointerPoint(event) {
+  return { x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
+}
+
+c.onpointerenter = event => {
+  if (event.pointerType !== 'touch' && event.buttons === 0) magnifierPoint = boardPointerPoint(event);
+};
+c.onpointerleave = () => { magnifierPoint = null; };
+window.addEventListener('blur', () => { magnifierPoint = null; });
+
+c.onpointerdown = event => {
+  if (event.button !== 0) return;
+  c.setPointerCapture(event.pointerId);
+  boardPointers.add(event.pointerId);
+  const point = boardPointerPoint(event);
+  boardDrag = boardPointers.size === 1 ? { ...point, angle, pointerId: event.pointerId } : null;
+  magnifierPoint = boardDrag && point.touch ? point : null;
+};
+
+c.onpointermove = event => {
+  const point = boardPointerPoint(event);
+  if (!point.touch && event.buttons === 0 && !boardPointers.size) {
+    magnifierPoint = point;
+    return;
+  }
+  if (boardDrag?.pointerId !== event.pointerId) return;
+  const dx = point.x - boardDrag.x, dy = point.y - boardDrag.y;
+  if (!boardDrag.axis && Math.hypot(dx, dy) > 8) {
+    boardDrag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    magnifierPoint = null;
+  }
+  if (boardDrag.axis === 'x') angle = boardDrag.angle - dx * .0062;
+  else if (!boardDrag.axis && point.touch) magnifierPoint = point;
+};
+
+function endBoardPointer(event, allowTap) {
+  if (!boardPointers.delete(event.pointerId)) return;
+  if (allowTap && boardDrag?.pointerId === event.pointerId && !boardDrag.axis && !result.hidden) {
+    result.hidden = true;
+    button.disabled = busy;
+  }
+  boardDrag = null;
+  magnifierPoint = null;
+}
+
+c.onpointerup = event => endBoardPointer(event, true);
+c.onpointercancel = event => endBoardPointer(event, false);
 {
 const houseCards=["assets/image-007.jpg", "assets/image-008.jpg", "assets/image-009.jpg", "assets/image-010.jpg", "assets/image-011.jpg", "assets/image-012.jpg", "assets/image-013.jpg", "assets/image-014.jpg", "assets/image-015.jpg", "assets/image-016.jpg", "assets/image-017.jpg", "assets/image-018.jpg", "assets/image-019.jpg", "assets/image-020.jpg", "assets/image-021.jpg", "assets/image-022.jpg", "assets/image-023.jpg", "assets/image-024.jpg", "assets/image-025.jpg", "assets/image-026.jpg"];
 const deckEl=document.getElementById('houseDeck'), rowEl=document.getElementById('houseRow'), inspectEl=document.getElementById('houseInspect');
@@ -1471,7 +1573,8 @@ inspect.addEventListener('keydown', event => {
 });
 
 startBoardScene(c, { H, pipMap }, () => ({
-  angle, zoom, activePlayer, die,
+  angle, activePlayer, die,
+  magnifierPoint: result.hidden && inspect.hidden && discardUI.hidden && !switching ? magnifierPoint : null,
   pawns: [...playerColors, [.95, .72, .035], [.035, .55, .88]].map((color, player) => {
     const [x, y] = pawnPosition(player);
     return { x, y, height: player === activePlayer ? lift : 0, color };

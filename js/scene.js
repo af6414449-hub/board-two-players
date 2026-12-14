@@ -1,26 +1,17 @@
 "use strict";
 
-const MIN_BOARD_ZOOM = 1;
-const MAX_BOARD_ZOOM = 3;
-
-function boardCamera(width, height, zoom) {
-  const fraction = (zoom - MIN_BOARD_ZOOM) / (MAX_BOARD_ZOOM - MIN_BOARD_ZOOM);
-  const perspective = 1 - fraction;
-  const tilt = .663225 * perspective + (Math.PI / 10) * fraction ** 2;
-  const span = Math.min(width, height) * (.68 + .18 * fraction);
-  // Keep the outside of the board centered as its projected depth changes.
-  const orbitRadius = 2 * (zoom - MIN_BOARD_ZOOM) / zoom * (.42 + .24 * fraction ** 2);
-  const divisor = 1 + orbitRadius * Math.sin(tilt) * perspective / 5;
-  const offsetY = span * zoom / 2 * orbitRadius * Math.cos(tilt) / divisor;
-  return { span, offsetY, tilt, perspective };
+function boardCamera(width, height) {
+  return { span: Math.min(width * .72, height * .77), tilt: 46 * Math.PI / 180, perspective: .86 };
 }
 
-function boardProjection(width, height, zoom, angle) {
-  const { span, offsetY, tilt, perspective } = boardCamera(width, height, zoom);
-  const scale = span * zoom / 2;
+function boardProjection(width, height, angle, focus) {
+  const { span, tilt, perspective } = boardCamera(width, height);
+  const magnification = focus ? 2.6 : 1;
+  const scale = span * magnification / 2;
   const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
   const cosAngle = Math.cos(angle), sinAngle = Math.sin(angle);
-  const centerX = width / 2, centerY = height / 2 + offsetY;
+  const centerX = focus ? focus.diameter / 2 + (width / 2 - focus.x) * magnification : width / 2;
+  const centerY = focus ? focus.diameter / 2 + (height / 2 - focus.y) * magnification : height / 2;
 
   function homogeneous(x, y, z) {
     const rotatedX = x * cosAngle - y * sinAngle;
@@ -162,6 +153,7 @@ async function startBoardScene(canvas, dice, readFrame) {
     showError('Браузер не смог открыть игровое поле.', error);
     return;
   }
+  let drawMagnifier = createBoardMagnifier(canvas, dice.pipMap, images);
 
   function render() {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -172,11 +164,13 @@ async function startBoardScene(canvas, dice, readFrame) {
       return;
     }
 
+    let frame;
     try {
       if (target.width !== width) target.width = width;
       if (target.height !== height) target.height = height;
       if (target === overlay && gl.isContextLost()) throw new Error('WebGL context lost');
-      draw(readFrame());
+      frame = readFrame();
+      draw(frame);
       if (target === overlay && !document.body.classList.contains('sceneReady') && gl.getError() !== gl.NO_ERROR) {
         throw new Error('WebGL failed to upload or render the initial textures');
       }
@@ -196,6 +190,13 @@ async function startBoardScene(canvas, dice, readFrame) {
       return;
     }
 
+    try {
+      drawMagnifier?.(frame, ratio);
+    } catch (error) {
+      console.warn('Magnifier could not be drawn', error);
+      document.getElementById('boardMagnifier')?.remove();
+      drawMagnifier = null;
+    }
     if (!document.body.classList.contains('sceneReady')) {
       setProgress(100);
       document.body.classList.add('sceneReady');
@@ -205,20 +206,57 @@ async function startBoardScene(canvas, dice, readFrame) {
   requestAnimationFrame(render);
 }
 
-function createCanvas2DRenderer(canvas, pipMap, images) {
+function createBoardMagnifier(canvas, pipMap, images) {
+  const lens = document.createElement('div');
+  lens.id = 'boardMagnifier';
+  lens.hidden = true;
+  lens.setAttribute('aria-hidden', 'true');
+  const detail = document.createElement('canvas');
+  lens.append(detail);
+  let draw;
+
+  return function drawMagnifier(frame, ratio) {
+    if (!frame.magnifierPoint) {
+      lens.hidden = true;
+      return;
+    }
+    const { x, y, touch } = frame.magnifierPoint;
+    const boardWidth = canvas.clientWidth, boardHeight = canvas.clientHeight;
+    const diameter = Math.round(Math.min(326, boardWidth * .54, boardHeight * .48));
+    const gap = 18, edge = 8;
+    const preferredX = touch ? x - diameter / 2 : x + gap + diameter < boardWidth ? x + gap : x - gap - diameter;
+    const preferredY = touch ? (y > diameter + gap ? y - gap - diameter : y + gap) : y - diameter / 2;
+    const left = Math.max(edge, Math.min(boardWidth - diameter - edge, preferredX));
+    const top = Math.max(edge, Math.min(boardHeight - diameter - edge, preferredY));
+    lens.style.width = lens.style.height = `${diameter}px`;
+    lens.style.transform = `translate(${left}px, ${top}px)`;
+    const pixels = Math.round(diameter * ratio);
+    if (detail.width !== pixels) detail.width = pixels;
+    if (detail.height !== pixels) detail.height = pixels;
+    if (!draw) {
+      draw = createCanvas2DRenderer(detail, pipMap, images, true);
+      canvas.after(lens);
+    }
+    draw(frame, { x, y, diameter, boardWidth, boardHeight });
+    lens.hidden = false;
+  };
+}
+
+function createCanvas2DRenderer(canvas, pipMap, images, magnifier = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
 
   const planeSize = 512;
   const ground = document.createElement('div');
-  ground.id = 'sceneGround';
+  ground.className = 'sceneGround';
+  if (!magnifier) ground.id = 'sceneGround';
   ground.style.setProperty('--plane-size', `${planeSize}px`);
   ground.setAttribute('aria-hidden', 'true');
   const rug = document.createElement('canvas');
   rug.width = rug.height = planeSize;
   rug.className = 'scenePlane';
   paintBoardRug(rug.getContext('2d'), planeSize, 18000);
-  const boardImage = images.get(BOARD_IMAGE);
+  const boardImage = magnifier ? images.get(BOARD_IMAGE).cloneNode() : images.get(BOARD_IMAGE);
   boardImage.classList.add('scenePlane', 'sceneBoardPlane');
   ground.append(rug, boardImage);
   canvas.before(ground);
@@ -239,17 +277,18 @@ function createCanvas2DRenderer(canvas, pipMap, images) {
     }
   }
 
-  return function drawScene({ angle, zoom, pawns, activePlayer, die }) {
+  return function drawScene({ angle, pawns, activePlayer, die }, focus) {
     const { width, height } = canvas;
-    const viewWidth = canvas.clientWidth, viewHeight = canvas.clientHeight;
-    const cameraState = [width, height, viewWidth, viewHeight, angle, zoom].join(',');
+    const viewWidth = focus?.diameter ?? canvas.clientWidth, viewHeight = focus?.diameter ?? canvas.clientHeight;
+    const boardWidth = focus?.boardWidth ?? viewWidth, boardHeight = focus?.boardHeight ?? viewHeight;
+    const cameraState = [width, height, viewWidth, viewHeight, boardWidth, boardHeight, angle, focus?.x, focus?.y].join(',');
     const state = [cameraState, activePlayer,
       ...pawns.flatMap(pawn => [pawn.x, pawn.y, pawn.height]),
       die?.x, die?.y, die?.z, die?.r, die?.value].join(',');
     if (state === previousState) return;
     previousState = state;
     if (cameraState !== previousCamera) {
-      projection = boardProjection(viewWidth, viewHeight, zoom, angle);
+      projection = boardProjection(boardWidth, boardHeight, angle, focus);
       rug.style.transform = projection.plane(2.12, 2.48, -.027, planeSize);
       boardImage.style.transform = projection.plane(1, 1, 0, planeSize);
       if (coins.width !== width) coins.width = width;

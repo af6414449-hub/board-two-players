@@ -2,28 +2,50 @@
 
 function loadBoardImage(url) {
   const image = new Image();
+  image.fetchPriority = 'low';
+  image.src = url;
+  return waitForBoardImage(image);
+}
+
+function waitForBoardImage(image) {
   return new Promise((resolve, reject) => {
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Could not load ' + url));
-    image.src = url;
+    function loaded() {
+      if (image.naturalWidth) resolve(image);
+      else reject(new Error('Could not decode the board image'));
+    }
+
+    if (image.complete) loaded();
+    else {
+      image.addEventListener('load', loaded, { once: true });
+      image.addEventListener('error', loaded, { once: true });
+    }
   });
 }
 
 async function startBoardScene(canvas, dice, readFrame) {
   const status = document.getElementById('sceneStatus');
-  const message = status.querySelector('span');
+  const message = document.getElementById('sceneMessage');
+  const progress = document.getElementById('sceneProgress');
   const fullBoard = 'assets/board.jpg';
   let boardImage;
 
+  function setProgress(percent) {
+    progress.setAttribute('aria-valuenow', percent);
+    progress.style.setProperty('--progress', percent + '%');
+    progress.firstElementChild.textContent = percent + '%';
+  }
+
   function showError(text, error) {
     console.error(error);
+    progress.hidden = true;
     message.textContent = text;
     status.querySelector('a').hidden = false;
   }
 
   try {
-    boardImage = await loadBoardImage(document.getElementById('boardPreload').href)
-      .catch(() => loadBoardImage(fullBoard));
+    setProgress(50);
+    boardImage = await waitForBoardImage(document.getElementById('boardPreview'));
+    setProgress(75);
   } catch (error) {
     showError('Не удалось загрузить игровое поле.', error);
     return;
@@ -41,7 +63,10 @@ async function startBoardScene(canvas, dice, readFrame) {
   }
 
   try {
-    gl = overlay.getContext('webgl', { antialias: true, alpha: false });
+    // Avoid graphics context and 3D scene setup on touch-first devices.
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      gl = overlay.getContext('webgl', { antialias: true, alpha: false });
+    }
     if (gl) {
       draw = createWebGLRenderer(overlay, gl, dice);
       canvas.after(overlay);
@@ -90,8 +115,9 @@ async function startBoardScene(canvas, dice, readFrame) {
     }
 
     if (!document.body.classList.contains('sceneReady')) {
+      setProgress(100);
       document.body.classList.add('sceneReady');
-      if (boardImage.naturalWidth <= 1024) {
+      if (!navigator.connection?.saveData) {
         loadBoardImage(fullBoard).then(image => { boardImage = image; }).catch(() => {});
       }
     }
